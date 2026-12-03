@@ -11,4 +11,4 @@ python-multipart>=0.0.9
 tzdata>=2024.1
 # PostgreSQL driver, used when DATABASE_URL points at PostgreSQL
 psycopg[binary]>=3.2
-fpdf2>=2.8
+fpdf2>=2.9.0
