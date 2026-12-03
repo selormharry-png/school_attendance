@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}Terms - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<p class="small"><a href="/portal/reports">Report cards</a></p>
+<h1>Terms</h1>
+<p>The term's dates and holidays decide how many school days the report card counts for attendance.</p>
+
+{% if terms %}
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col">Term</th><th scope="col">Academic year</th><th scope="col">Dates</th><th scope="col" class="num">School days</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for t in terms %}
+      <tr>
+        <th scope="row">{{ t.name }}</th>
+        <td>{{ t.academic_year }}</td>
+        <td>{{ t.starts_on|nice_date }} to {{ t.ends_on|nice_date }}</td>
+        <td class="num">{{ school_days(t)|length }}</td>
+        <td><a href="/portal/admin/terms/{{ t.id }}" aria-label="Dates and holidays for {{ t.name }}, {{ t.academic_year }}">Dates and holidays</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>There are no terms yet. Add the first one below.</p>
+{% endif %}
+
+<h2>Add a term</h2>
+<form class="stack" method="post" action="/portal/admin/terms">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="academic_year">Academic year</label>
+    <input id="academic_year" type="text" name="academic_year" maxlength="20" required>
+    <p class="hint">For example, 2026 - 2027.</p>
+  </div>
+  <div class="field">
+    <label for="name">Term</label>
+    <input id="name" type="text" name="name" maxlength="40" required>
+    <p class="hint">For example, Term 1.</p>
+  </div>
+  <div class="field">
+    <label for="starts_on">First day</label>
+    <input id="starts_on" type="date" name="starts_on" required>
+  </div>
+  <div class="field">
+    <label for="ends_on">Last day</label>
+    <input id="ends_on" type="date" name="ends_on" required>
+  </div>
+  <div><button class="btn" type="submit">Add term</button></div>
+</form>
+{% endblock %}

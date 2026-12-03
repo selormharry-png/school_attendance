@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}Teachers - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<h1>Teachers</h1>
+{% if teachers %}
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Classes</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for t in teachers %}
+      <tr>
+        <th scope="row">{{ t.full_name }}</th>
+        <td>{{ t.email }}</td>
+        <td>{% if t.classes %}{{ t.classes|map(attribute="name")|join(", ") }}{% else %}<span class="none">None</span>{% endif %}</td>
+        <td>
+          <div class="actions">
+            <a href="/portal/admin/teachers/{{ t.id }}/classes">Change classes</a>
+            <form method="post" action="/portal/admin/users/{{ t.id }}/reset-password">
+              {{ csrf_field(csrf) }}
+              <button class="linkbtn" type="submit">Reset password</button>
+            </form>
+            <a href="/portal/admin/teachers/{{ t.id }}/delete">Remove</a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>There are no teachers yet. Add the first one below.</p>
+{% endif %}
+
+<h2>Add a teacher</h2>
+{% if not classes %}
+<p>Add a <a href="/portal/admin/classes">class</a> first, then come back to choose which classes this teacher takes.</p>
+{% endif %}
+<form class="stack wide" method="post" action="/portal/admin/teachers">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="full_name">Full name</label>
+    <input id="full_name" type="text" name="full_name" maxlength="120" required>
+  </div>
+  <div class="field">
+    <label for="email">Email address</label>
+    <input id="email" type="email" name="email" maxlength="254" required>
+    <p class="hint">They sign in to the app with this address.</p>
+  </div>
+  {% if classes %}
+  <fieldset>
+    <legend>Classes they take attendance for</legend>
+    <div class="checks">
+      {% for c in classes %}
+      <label class="check"><input type="checkbox" name="class_ids" value="{{ c.id }}"> {{ c.name }}</label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% endif %}
+  <div><button class="btn" type="submit">Create teacher account</button></div>
+</form>
+{% endblock %}

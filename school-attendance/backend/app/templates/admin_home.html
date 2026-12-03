@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tick %}
+{% block title %}Overview - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<h1>Overview</h1>
+<dl class="counts">
+  <div><dt>{{ "student" if counts.students == 1 else "students" }}</dt><dd>{{ counts.students }}</dd></div>
+  <div><dt>{{ "teacher" if counts.teachers == 1 else "teachers" }}</dt><dd>{{ counts.teachers }}</dd></div>
+  <div><dt>{{ "class" if counts.classes == 1 else "classes" }}</dt><dd>{{ counts.classes }}</dd></div>
+</dl>
+
+{% if not (counts.classes and counts.teachers and counts.students) %}
+<h2>Getting set up</h2>
+<ul class="steps">
+  <li class="{{ 'done' if counts.classes }}"><span class="box">{% if counts.classes %}{{ tick() }}{% endif %}</span> <a href="/portal/admin/classes">Add your classes</a></li>
+  <li class="{{ 'done' if counts.teachers }}"><span class="box">{% if counts.teachers %}{{ tick() }}{% endif %}</span> <a href="/portal/admin/teachers">Add teachers and choose which classes they take</a></li>
+  <li class="{{ 'done' if counts.students }}"><span class="box">{% if counts.students %}{{ tick() }}{% endif %}</span> <a href="/portal/admin/students">Register students with a parent's email address</a></li>
+</ul>
+{% else %}
+<p><a class="btn" href="/portal/admin/attendance">See today's attendance</a></p>
+{% endif %}
+{% endblock %}

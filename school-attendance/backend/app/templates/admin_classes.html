@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}Classes - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<h1>Classes</h1>
+{% if classes %}
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col">Class</th><th scope="col" class="num">Students</th><th scope="col">Teachers</th><th scope="col">Report card</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for c in classes %}
+      <tr>
+        <th scope="row">{{ c.name }}</th>
+        <td class="num">{{ c.students|length }}</td>
+        <td>{% if c.teachers %}{{ c.teachers|map(attribute="full_name")|join(", ") }}{% else %}<span class="none">No teacher yet</span>{% endif %}</td>
+        <td>{{ "Descriptive" if c.report_type == "descriptive" else "Graded" }}, {{ c.subjects|length }} {{ "subject" if c.subjects|length == 1 else "subjects" }}</td>
+        <td><a href="/portal/admin/classes/{{ c.id }}" aria-label="Report card settings for {{ c.name }}">Settings</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>There are no classes yet. Add the first one below.</p>
+{% endif %}
+
+<h2>Add a class</h2>
+<form class="stack" method="post" action="/portal/admin/classes">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="name">Class name</label>
+    <input id="name" type="text" name="name" maxlength="80" required>
+    <p class="hint">For example, Basic 4A.</p>
+  </div>
+  <div><button class="btn" type="submit">Add class</button></div>
+</form>
+{% endblock %}

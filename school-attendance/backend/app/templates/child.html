@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tick, child_switcher %}
+{% block title %}{{ student.full_name }} - {{ school_name }}{% endblock %}
+{% block content %}
+<p class="small"><a href="/portal">All children</a></p>
+{{ child_switcher(siblings, student.id) }}
+<h1>{{ student.full_name }}</h1>
+{% if leaving %}
+<p class="notice">{{ student.full_name }} left the school on {{ student.left_on|nice_date }} ({{ student.leaving_reason|lower }}). The school keeps these records until {{ leaving.everything|nice_date }}, then deletes them. Download a copy to keep: <a href="/portal/children/{{ student.id }}/record.pdf" download>full record (PDF)</a>.</p>
+{% endif %}
+<dl class="facts">
+  <dt>Class</dt><dd>{{ student.school_class.name if student.school_class else (("Was in " ~ student.last_class) if student.last_class else "Not assigned") }}</dd>
+  <dt>Admission number</dt><dd>{{ student.admission_no }}</dd>
+</dl>
+
+{% if fee_account %}
+{% set latest = fee_account[0] %}
+<h2>School fees</h2>
+<p>
+  {{ latest.term.name }}, {{ latest.term.academic_year }}:
+  {% if latest.balance > 0 %}<strong>{{ money(latest.balance, currency) }}</strong> still to pay.
+  {% elif latest.balance < 0 %}paid in full, with {{ money(-latest.balance, currency) }} in credit.
+  {% else %}paid in full.{% endif %}
+  <a href="/portal/children/{{ student.id }}/fees">See fees and receipts</a>
+</p>
+{% endif %}
+
+{% if report_cards %}
+<h2>Report cards</h2>
+<ul class="rows">
+  {% for card in report_cards %}
+  <li class="row">
+    <div>
+      <a class="name" href="/portal/children/{{ student.id }}/reports/{{ card.term_id }}">{{ card.term.name }}, {{ card.term.academic_year }}</a>
+      <div class="muted small">{{ card.school_class.name if card.school_class else "" }}</div>
+    </div>
+    <p class="actions">
+      <a href="/portal/children/{{ student.id }}/reports/{{ card.term_id }}.pdf" download aria-label="Download the {{ card.term.name }}, {{ card.term.academic_year }} report card and bill as PDF">Report card and bill (PDF)</a>
+      <a href="/portal/fees/statements/{{ student.id }}/{{ card.term_id }}.pdf" download aria-label="Download the {{ card.term.name }}, {{ card.term.academic_year }} bill as PDF">Bill only</a>
+    </p>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+<p class="small"><a href="/portal/children/{{ student.id }}/record.pdf" download>Download {{ student.full_name }}'s full record (PDF)</a>: attendance, report cards and fees.</p>
+
+<h2>Last four weeks</h2>
+<table class="register">
+  <caption class="sr-only">Attendance register for the last four school weeks, Monday to Friday</caption>
+  <thead>
+    <tr>
+      <th class="week" scope="col"><span class="sr-only">Week of</span></th>
+      <th scope="col" abbr="Monday">M</th>
+      <th scope="col" abbr="Tuesday">T</th>
+      <th scope="col" abbr="Wednesday">W</th>
+      <th scope="col" abbr="Thursday">T</th>
+      <th scope="col" abbr="Friday">F</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for week in weeks %}
+    <tr>
+      <th class="week small" scope="row">{{ week.start|short_date }}</th>
+      {% for cell in week.cells %}
+      <td class="{{ cell.state }}{% if cell.today %} today{% endif %}">
+        {% if cell.state == "present" %}
+          {{ tick() }}<span class="sr-only">{{ cell.date|nice_date }}: arrived at {{ cell.row.first_in|hhmm }}</span>
+        {% elif cell.state == "partial" %}
+          &ndash;<span class="sr-only">{{ cell.date|nice_date }}: left at {{ cell.row.last_out|hhmm }}, no arrival recorded</span>
+        {% elif cell.state == "absent" %}
+          <span aria-hidden="true">A</span><span class="sr-only">{{ cell.date|nice_date }}: absent</span>
+        {% elif cell.state == "holiday" %}
+          <span aria-hidden="true">H</span><span class="sr-only">{{ cell.date|nice_date }}: no school, {{ cell.holiday }}</span>
+        {% elif cell.state == "none" %}
+          <span class="sr-only">{{ cell.date|nice_date }}: no arrival recorded</span>
+        {% else %}
+          <span class="sr-only">{{ cell.date|nice_date }}: not yet</span>
+        {% endif %}
+      </td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="muted small">A tick means the teacher recorded an arrival. <strong>A</strong> means absent: a school day with no arrival recorded. <strong>H</strong> is a school holiday. A dash means a departure was recorded without an arrival. Days outside the school terms are left blank.</p>
+
+<h2>Daily record</h2>
+<nav class="range" aria-label="Period">
+  {% for n, label in [(7, "7 days"), (30, "30 days"), (90, "90 days"), (365, "1 year")] %}
+  <a href="/portal/children/{{ student.id }}?days={{ n }}" {% if n == days %}aria-current="true"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% if rows %}
+<p>Arrived on <strong>{{ days_present }}</strong> {{ "day" if days_present == 1 else "days" }} in this period{% if school_days_counted %}, absent on <strong>{{ days_absent }}</strong> of {{ school_days_counted }} school {{ "day" if school_days_counted == 1 else "days" }}{% endif %}.</p>
+<div class="table-scroll">
+  <table class="ruled">
+    <thead>
+      <tr><th scope="col">Date</th><th scope="col" class="num">Arrived</th><th scope="col" class="num">Left</th></tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <th scope="row">{{ r.date|nice_date }}</th>
+        {% if r.absent %}
+        <td class="num"><span class="state absent">Absent</span></td>
+        <td class="num"></td>
+        {% else %}
+        <td class="num">{{ r.first_in|hhmm }}</td>
+        <td class="num">{{ r.last_out|hhmm }}</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>No attendance has been recorded for {{ student.full_name }} in this period.</p>
+{% endif %}
+{% endblock %}

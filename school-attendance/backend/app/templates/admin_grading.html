@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}Grading scale - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<p class="small"><a href="/portal/reports">Report cards</a></p>
+<h1>Grading scale</h1>
+<p>A subject's total out of 100 gets the grade of the highest row it reaches. One row must start at 0. Empty a row to remove it.</p>
+{% if using_default %}<p class="notice">This is the suggested scale. It is used until you save your own.</p>{% endif %}
+
+<form method="post" action="/portal/admin/grading">
+  {{ csrf_field(csrf) }}
+  <div class="table-scroll">
+    <table class="ruled entry">
+      <thead><tr><th scope="col">Lowest total</th><th scope="col">Grade</th><th scope="col">Meaning</th></tr></thead>
+      <tbody>
+        {% for b in rows %}
+        <tr>
+          <td><input class="num-input" type="number" name="min-{{ loop.index0 }}" value="{{ b.min_score if b and b.min_score >= 0 else '' }}" min="0" max="100" inputmode="numeric" aria-label="Lowest total, row {{ loop.index }}"></td>
+          <td><input class="grade-input" type="text" name="grade-{{ loop.index0 }}" value="{{ b.grade if b else '' }}" maxlength="8" aria-label="Grade, row {{ loop.index }}"></td>
+          <td><input type="text" name="label-{{ loop.index0 }}" value="{{ b.label if b else '' }}" maxlength="60" aria-label="Meaning, row {{ loop.index }}"></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p><button class="btn" type="submit">Save grading scale</button></p>
+</form>
+<p class="muted small">Changing the scale changes the grades on every report card printed afterwards, including older terms.</p>
+{% endblock %}

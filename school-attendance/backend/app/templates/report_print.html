@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light">
+  <title>{% if cards|length == 1 %}Report card, {{ cards[0].student.full_name }}{% else %}Report cards{% endif %} - {{ school_name }}</title>
+  <link rel="stylesheet" href="/static/report.css">
+  <meta name="theme-color" content="#17233a">
+  <link rel="manifest" href="/portal/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="48x48" href="/static/icons/favicon-48.png">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="{{ school_name }}">
+</head>
+<body>
+  <div class="toolbar">
+    <a href="{{ back }}">{{ back_label }}</a>
+    {% if cards %}
+    {% set any_bill = cards|selectattr("fees")|list %}
+    <p class="toolbar-actions">
+      <a class="download" href="{{ pdf_url }}" download>{{ "Download report card and bill (PDF)" if any_bill else "Download PDF" }}</a>
+      {% if any_bill %}<a class="download quiet" href="{{ pdf_url }}?bill=0" download>Report card only</a>{% endif %}
+    </p>
+    <p>{% if any_bill %}The PDF has the report card, then the term's bill on the next page. {% endif %}To print, use your browser's Print command (Ctrl+P) and choose A4 paper, or print the downloaded PDF.</p>
+    {% endif %}
+  </div>
+
+  {% if not cards %}
+  <p class="empty">There are no students in this class.</p>
+  {% endif %}
+
+  {% for c in cards %}
+  {% set term = c.term %}
+  <article class="card" aria-label="Report card for {{ c.student.full_name }}">
+    {% if not c.published and user.role != "parent" %}<p class="draft">Draft: not yet published to parents</p>{% endif %}
+
+    <header class="head">
+      <h1>{{ c.school.name }}</h1>
+      <p class="address">{{ c.school.address }}{% if c.school.address and c.school.tagline %} | {% endif %}{{ c.school.tagline }}</p>
+      <p class="term-line">Academic year: {{ term.academic_year }} | {{ term.name }} report card</p>
+    </header>
+
+    <table class="facts">
+      <tbody>
+        <tr>
+          <th scope="row">Student name</th><td>{{ c.student.full_name }}</td>
+          <th scope="row">Student ID</th><td>{{ c.student.admission_no }}</td>
+        </tr>
+        <tr>
+          <th scope="row">Class</th><td>{{ c.school_class.name if c.school_class else "" }}</td>
+          <th scope="row">Term dates</th><td>{{ term.starts_on|short_date }} to {{ term.ends_on|short_date }} {{ term.ends_on.year }}</td>
+        </tr>
+        <tr>
+          <th scope="row">Class teacher</th><td>{{ c.class_teacher.full_name if c.class_teacher else "" }}</td>
+          <th scope="row">Attendance</th>
+          <td>{% if c.attendance.total %}{{ c.attendance.present }} / {{ c.attendance.total }} days ({{ c.attendance.percent }}%){% else %}No school days yet{% endif %}</td>
+        </tr>
+        {% if c.fees and c.fees.billed %}
+        <tr>
+          <th scope="row">Fees for the term</th><td>{{ c.fees_text.charges }}</td>
+          <th scope="row">Fees balance</th><td>{{ c.fees_text.balance }}</td>
+        </tr>
+        {% endif %}
+      </tbody>
+    </table>
+
+    {% if c.report_type == "descriptive" %}
+    <h2>1. Developmental snapshot</h2>
+    <table class="results">
+      <thead>
+        <tr><th scope="col">Learning area</th><th scope="col">Term assessment</th><th scope="col">What was observed</th></tr>
+      </thead>
+      <tbody>
+        {% for r in c.rows %}
+        <tr>
+          <th scope="row"><strong>{{ r.subject.name }}</strong>{% if r.subject.detail %} ({{ r.subject.detail }}){% endif %}</th>
+          <td>{% if r.level %}{{ r.level_label }} ({{ r.level }}){% else %}<span class="missing">Not assessed</span>{% endif %}</td>
+          <td>{{ r.remark }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="missing">No learning areas have been chosen for this class.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h2>2. Key</h2>
+    <dl class="key">
+      {% for code, label in c.levels %}
+      <div><dt>{{ code }}</dt><dd>{{ label }}</dd></div>
+      {% endfor %}
+    </dl>
+    {% else %}
+    <h2>1. Academic performance</h2>
+    <table class="results">
+      <thead>
+        <tr>
+          <th scope="col">Subject</th>
+          <th scope="col" class="num">Class score ({{ c.class_max }}%)</th>
+          <th scope="col" class="num">Exam score ({{ c.exam_max }}%)</th>
+          <th scope="col" class="num">Total (100%)</th>
+          <th scope="col" class="num">Grade</th>
+          <th scope="col">Remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in c.rows %}
+        <tr>
+          <th scope="row">{{ r.subject.name }}</th>
+          <td class="num">{% if r.class_score is not none %}{{ r.class_score|score }} / {{ c.class_max }}{% else %}<span class="missing">-</span>{% endif %}</td>
+          <td class="num">{% if r.exam_score is not none %}{{ r.exam_score|score }} / {{ c.exam_max }}{% else %}<span class="missing">-</span>{% endif %}</td>
+          <td class="num">{% if r.total is not none %}{{ r.total|score }}{% else %}<span class="missing">-</span>{% endif %}</td>
+          <td class="num">{{ r.grade or "" }}</td>
+          <td>{{ r.remark }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="missing">No subjects have been chosen for this class.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h2>2. Grading scale</h2>
+    <dl class="key">
+      {% for b in c.bands %}
+      <div><dt>{{ b.low }}{% if b.high > b.low %} - {{ b.high }}{% endif %}</dt><dd>{{ b.grade }}{% if b.label %} / {{ b.label }}{% endif %}</dd></div>
+      {% endfor %}
+      <div><dt>Weighting</dt><dd>Class score ({{ c.class_max }}%) + exam ({{ c.exam_max }}%)</dd></div>
+    </dl>
+    {% endif %}
+
+    <h2>3. Remarks</h2>
+    <div class="remarks">
+      <p><strong>Class teacher's remark:</strong> {{ c.teacher_remark }}</p>
+      <p><strong>{{ c.school.head_title or "Head Teacher" }}'s remark:</strong> {{ c.head_remark }}</p>
+    </div>
+
+    <div class="signatures">
+      <div><span class="line"></span><strong>{{ c.class_teacher.full_name if c.class_teacher else "" }}</strong><span>Class teacher</span></div>
+      <div><span class="line"></span><strong>{{ c.school.head_name }}</strong><span>{{ c.school.head_title or "Head Teacher" }}</span></div>
+      <div><span class="line"></span><strong>Parent / Guardian</strong><span>Acknowledgement signature</span></div>
+    </div>
+  </article>
+  {% endfor %}
+</body>
+</html>

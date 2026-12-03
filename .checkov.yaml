@@ -1,0 +1,42 @@
+# Checkov (infrastructure scanner) settings, used by pre-commit and .github/workflows/security.yml.
+# Each skipped check is a deliberate choice for a single-server, low-cost setup. Revisit
+# this list when the setup grows (more schools, a contract that requires these).
+framework:
+  - terraform
+  - dockerfile
+  - github_actions
+skip-path:
+  - node_modules
+  - .venv
+  - .terraform
+compact: true
+quiet: true
+skip-check:
+  # The portal is served straight from the server: port 80 (redirect to HTTPS, and the
+  # staff clock-in devices) and a public IP are how it is reached. No load balancer.
+  - CKV_AWS_260 # security group open to 0.0.0.0/0 on port 80
+  - CKV_AWS_88  # EC2 instance with a public IP
+
+  # Customer-managed KMS keys: ~$1/month each plus key management. AWS-managed
+  # encryption (AES-256) is on for every one of these already.
+  - CKV_AWS_145 # S3 encrypted with KMS
+  - CKV_AWS_136 # ECR encrypted with KMS
+  - CKV_AWS_158 # CloudWatch log group encrypted with KMS
+  - CKV_AWS_26  # SNS topic encrypted (only carries "server failed a check" alerts)
+
+  # Extra copies, logs and metrics that cost money for little gain at this size.
+  - CKV_AWS_144  # S3 cross-region replication
+  - CKV_AWS_18   # S3 access logging
+  - CKV2_AWS_62  # S3 event notifications
+  - CKV2_AWS_11  # VPC flow logs
+  - CKV_AWS_126  # EC2 detailed (1-minute) monitoring
+  - CKV_AWS_338  # log retention of 1 year (session logs are kept 90 days)
+
+  # Tags are commit SHAs; mutable only so a failed deploy run can be re-run.
+  - CKV_AWS_51
+
+  # Describe*/GetConnectionStatus have no resource-level permissions: "*" is required.
+  - CKV_AWS_355
+
+  # One server in one zone; the zone is picked once and never changes after creation.
+  - CKV_AWS_394

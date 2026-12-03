@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}Change parent, {{ student.full_name }} - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<p class="small"><a href="/portal/admin/students">All students</a></p>
+<h1>Change the parent of {{ student.full_name }}</h1>
+<dl class="facts">
+  <dt>Class</dt><dd>{{ student.school_class.name if student.school_class else "None" }}</dd>
+  <dt>Parent now</dt><dd>{{ student.parent.full_name }}, {{ student.parent.email }}</dd>
+</dl>
+<p>Choose the parent who should see {{ student.full_name }} when they sign in, for example the parent of a brother or sister.
+  {% if student.parent.children|length == 1 %}{{ student.parent.full_name }}'s login has no other children, so it will be removed.{% endif %}
+  Attendance, results and fees stay with the child.</p>
+
+<form class="filters" method="get" action="/portal/admin/students/{{ student.id }}/parent" role="search">
+  <div class="field">
+    <label for="q">Find a parent</label>
+    <input id="q" type="search" name="q" value="{{ q }}" maxlength="80">
+  </div>
+  <button class="btn quiet" type="submit">Search</button>
+</form>
+
+{% if choices %}
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col">Parent</th><th scope="col">Children</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for p in choices %}
+      <tr>
+        <th scope="row">{{ p.full_name }}<br><span class="muted small plain">{{ p.email }}</span></th>
+        <td>{% for c in p.children %}{{ c.full_name }} <span class="muted small">{{ c.school_class.name if c.school_class else "no class" }}</span><br>{% endfor %}</td>
+        <td>
+          <form method="post" action="/portal/admin/students/{{ student.id }}/parent">
+            {{ csrf_field(csrf) }}
+            <input type="hidden" name="parent_id" value="{{ p.id }}">
+            <button class="btn small" type="submit" aria-label="Move {{ student.full_name }} to {{ p.full_name }}">Choose</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>{% if q %}No other parent matches "{{ q }}".{% else %}There are no other parents yet.{% endif %}</p>
+{% endif %}
+{% endblock %}

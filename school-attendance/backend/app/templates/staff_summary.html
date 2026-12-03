@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Staff summary - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+{% include "_staff_nav.html" %}
+
+<form class="filters" method="get" action="/portal/admin/staff/summary">
+  <div class="field">
+    <label for="first">From</label>
+    <input id="first" type="date" name="first" value="{{ first.isoformat() }}">
+  </div>
+  <div class="field">
+    <label for="last">To</label>
+    <input id="last" type="date" name="last" value="{{ last.isoformat() }}" max="{{ today.isoformat() }}">
+  </div>
+  <button class="btn quiet" type="submit">Show</button>
+</form>
+{% if terms %}
+<p class="small">Whole term:
+  {% for t in terms[:4] %}<a href="/portal/admin/staff/summary?first={{ t.starts_on.isoformat() }}&amp;last={{ t.ends_on.isoformat() }}">{{ t.name }}, {{ t.academic_year }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
+</p>
+{% endif %}
+
+<p>
+  <strong>{{ school_days }}</strong> school {{ "day" if school_days == 1 else "days" }} from {{ first|nice_date }} to {{ counted_to|nice_date if counted_to >= first else last|nice_date }}{% if last >= today %} (today is on the <a href="/portal/admin/staff">daily register</a> until it is over){% endif %}.
+  Late means arriving after {{ start.strftime('%H:%M') }}{% if grace %} plus {{ grace }} minutes{% endif %}.
+  <a href="/portal/admin/staff/summary.pdf?first={{ first.isoformat() }}&amp;last={{ last.isoformat() }}" download>Download as PDF</a>
+</p>
+{% if not school_days %}<p class="notice">No term covers these dates, so no day counts as absent. Add the term under Report cards, then Terms.</p>{% endif %}
+
+{% if rows %}
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col">Staff member</th><th scope="col" class="num">Present</th><th scope="col" class="num">Absent</th><th scope="col" class="num">Late</th><th scope="col" class="num">Minutes late</th><th scope="col" class="num">By hand</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <th scope="row"><a href="/portal/admin/staff/people/{{ r.member.id }}">{{ r.member.full_name }}</a>{% if r.member.job_title %}<br><span class="muted small plain">{{ r.member.job_title }}</span>{% endif %}</th>
+        <td class="num">{{ r.present }}{% if r.school_days %} <span class="muted small">of {{ r.school_days }}</span>{% endif %}{% if r.extra_days %}<br><span class="muted small">+{{ r.extra_days }} on other days</span>{% endif %}</td>
+        <td class="num">{% if r.absent %}<strong>{{ r.absent }}</strong>{% else %}0{% endif %}</td>
+        <td class="num">{{ r.late }}</td>
+        <td class="num">{{ r.minutes_late }}</td>
+        <td class="num">{{ r.manual }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="muted small">"By hand" counts days with a clock-in or clock-out added by the office.</p>
+{% elif counted_to < first %}
+<p>There is nothing to count yet: these days are not over. See the <a href="/portal/admin/staff">daily register</a> for today.</p>
+{% else %}
+<p>Nobody is on the staff list yet.</p>
+{% endif %}
+{% endblock %}

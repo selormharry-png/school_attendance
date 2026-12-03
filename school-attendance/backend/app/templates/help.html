@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}Help - {{ school_name }}{% endblock %}
+{% block content %}
+<h1>Help</h1>
+
+{% if enabled %}
+<p>Ask how to do something in the portal. The assistant knows every page, but it cannot see anyone's records, so it tells you where to look.</p>
+
+{% if conversation %}
+<ol class="chat" aria-label="Your questions and the answers">
+  {% for m in conversation %}
+  <li class="turn {{ m.role }}" {% if loop.last %}id="latest"{% endif %}>
+    <span class="who-said">{{ "You" if m.role == "user" else "Help" }}</span>
+    <div class="said">{% if m.role == "user" %}<p>{{ m.content }}</p>{% else %}{{ show(m.content) }}{% endif %}</div>
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}
+
+<form class="ask" method="post" action="/portal/help">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="question">{{ "Ask another question" if conversation else "Your question" }}</label>
+    <textarea id="question" name="question" rows="3" maxlength="500" required aria-describedby="question-hint">{{ asked }}</textarea>
+    <p class="hint" id="question-hint">Do not type passwords or private details. Your questions are sent to the school's AI provider to be answered, and kept here for one day. {{ used }} of {{ limit }} questions used today.</p>
+  </div>
+  <div><button class="btn" type="submit">Ask</button></div>
+</form>
+
+{% if not conversation %}
+<h2>For example</h2>
+<ul class="suggestions">
+  {% for s in suggestions %}
+  <li>
+    <form method="post" action="/portal/help">
+      {{ csrf_field(csrf) }}
+      <input type="hidden" name="question" value="{{ s }}">
+      <button class="linkbtn" type="submit">{{ s }}</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<form method="post" action="/portal/help/forget">
+  {{ csrf_field(csrf) }}
+  <p class="small"><button class="linkbtn" type="submit">Start over</button> <span class="muted">(clears this conversation)</span></p>
+</form>
+{% endif %}
+<p class="muted small">Answers are written by AI and can be wrong. If something does not match what you see, the guide below and the school office are right.</p>
+{% else %}
+<p>Everything you can do in the portal, step by step. Questions the guide does not answer: please contact the school office.</p>
+{% endif %}
+
+<details class="guide" {% if not enabled %}open{% endif %}>
+  <summary>The guide</summary>
+  {{ guide }}
+</details>
+{% endblock %}

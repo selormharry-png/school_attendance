@@ -1,0 +1,95 @@
+# Runs the whole school portal on one server: the database, the app, HTTPS and backups.
+#   cp .env.example .env     (then fill it in; see DEPLOY.md)
+#   docker compose up -d --build
+# The portal is then at https://<DOMAIN>/portal
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: school
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: school
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U school -d school"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    # On the server, the deploy sets BACKEND_IMAGE to the image GitHub Actions pushed to
+    # ECR, and the server pulls it. Without it (your computer, or the manual steps in
+    # DEPLOY.md) the image is built here from ./backend.
+    image: ${BACKEND_IMAGE:-school-attendance-backend:local}
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://school:${POSTGRES_PASSWORD}@db:5432/school
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      # Keep true behind HTTPS. Set false only to try it over plain http://.
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      SCHOOL_NAME: ${SCHOOL_NAME:-School Attendance}
+      SCHOOL_TIMEZONE: ${SCHOOL_TIMEZONE:-Africa/Accra}
+      PORTAL_URL: ${PORTAL_URL:-https://localhost/portal}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@school.local}
+      ASSISTANT_API_URL: ${ASSISTANT_API_URL:-}
+      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
+      ASSISTANT_API_KEY: ${ASSISTANT_API_KEY:-}
+      ASSISTANT_DAILY_QUESTIONS: ${ASSISTANT_DAILY_QUESTIONS:-30}
+    # Not published to the internet: only Caddy (below) talks to it.
+    expose:
+      - "8000"
+
+  # Serves the portal on ports 80 and 443 and gets a free HTTPS certificate from
+  # Let's Encrypt as soon as DOMAIN points at this server. Renews it by itself.
+  caddy:
+    image: caddy:2.8
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      # CADDYFILE=Caddyfile.ip only for a first look by IP address, before the domain works.
+      - ./deploy/${CADDYFILE:-Caddyfile}:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # A copy of the whole database every night, kept for BACKUP_KEEP_DAYS days in
+  # ./backups on the server. Copy that folder somewhere else too (see DEPLOY.md).
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: school
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      PGDATABASE: school
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_HOUR: ${BACKUP_HOUR:-2}
+      TZ: ${SCHOOL_TIMEZONE:-Africa/Accra}
+    volumes:
+      - ./backups:/backups
+      - ./deploy/backup.sh:/backup.sh:ro
+    entrypoint: ["sh", "/backup.sh"]
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Activity - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<h1>Activity</h1>
+<p>Every change made by the office, teachers and parents, newest first: who did it, when, from which internet address, and what changed. Entries are written automatically and cannot be changed or removed. Passwords are never shown, only that one was changed.</p>
+
+<form class="filters" method="get" action="/portal/admin/activity" role="search">
+  <div class="field">
+    <label for="q">Search</label>
+    <input id="q" type="search" name="q" value="{{ q }}" maxlength="80" aria-describedby="q-hint">
+  </div>
+  <div class="field">
+    <label for="kind">Kind</label>
+    <select id="kind" name="kind">
+      <option value="">Everything</option>
+      {% for k in kinds %}<option value="{{ k }}" {% if k == kind %}selected{% endif %}>{{ k|capitalize }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn quiet" type="submit">Show</button>
+</form>
+<p class="hint" id="q-hint">A name, an admission number, a receipt number, or who made the change.</p>
+
+{% if rows %}
+<div class="table-scroll">
+  <table class="ruled activity">
+    <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th></tr></thead>
+    <tbody>
+      {% for e in rows %}
+      <tr>
+        <td class="nowrap">{{ e.at|local_date }}<br><span class="muted small">{{ e.at|local_hhmm }}</span></td>
+        <td>{{ e.actor }}{% if e.ip %}<br><span class="muted small">{{ e.ip }}</span>{% endif %}</td>
+        <td>
+          <strong class="action-{{ e.action }}">{{ e.summary }}</strong>
+          {% if e.details %}<ul class="details small">{% for line in e.details.split("\n") %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<nav class="range" aria-label="Pages">
+  {% if page > 1 %}<a href="/portal/admin/activity?q={{ q|urlencode }}&amp;kind={{ kind|urlencode }}&amp;page={{ page - 1 }}">Newer</a>{% endif %}
+  {% if more %}<a href="/portal/admin/activity?q={{ q|urlencode }}&amp;kind={{ kind|urlencode }}&amp;page={{ page + 1 }}">Older</a>{% endif %}
+</nav>
+{% elif q or kind %}
+<p>Nothing matches.</p>
+{% else %}
+<p>Nothing has been changed yet.</p>
+{% endif %}
+{% endblock %}

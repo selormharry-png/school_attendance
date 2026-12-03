@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}{{ subject.name }} - {{ school_name }}{% endblock %}
+{% block content %}
+<p class="small"><a href="/portal/admin/subjects">All subjects</a></p>
+<h1>{{ subject.name }}</h1>
+<p class="muted">{{ report_types[subject.kind] }}. The kind cannot be changed once added.</p>
+<form class="stack" method="post" action="/portal/admin/subjects/{{ subject.id }}">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="name">Name</label>
+    <input id="name" type="text" name="name" maxlength="80" value="{{ subject.name }}" required>
+  </div>
+  <div class="field">
+    <label for="detail">What it covers (optional)</label>
+    <input id="detail" type="text" name="detail" maxlength="120" value="{{ subject.detail }}">
+  </div>
+  <div class="field">
+    <label for="position">Order on the report card</label>
+    <input id="position" type="number" name="position" value="{{ subject.position }}" min="0" max="999" inputmode="numeric">
+  </div>
+  <div class="actions"><button class="btn" type="submit">Save</button> <a href="/portal/admin/subjects">Cancel</a></div>
+</form>
+{% endblock %}

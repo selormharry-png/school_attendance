@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, tick %}
+{% block title %}Fees - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<h1>School fees</h1>
+<nav class="range" aria-label="Fees">
+  <a href="/portal/admin/fees" aria-current="true">Fees by class</a>
+  <a href="/portal/admin/fees/arrears{% if term %}?term_id={{ term.id }}{% endif %}">Who owes</a>
+  <a href="/portal/admin/fees/payments">Payments received</a>
+</nav>
+
+{% if not terms %}
+<p>Fees are set per term. <a href="/portal/admin/terms">Add a term</a> first.</p>
+{% elif not classes %}
+<p>There are no classes yet. <a href="/portal/admin/classes">Add a class</a>.</p>
+{% else %}
+<form class="filters" method="get" action="/portal/admin/fees">
+  <div class="field">
+    <label for="term_id">Term</label>
+    <select id="term_id" name="term_id">
+      {% for t in terms %}<option value="{{ t.id }}" {% if t.id == term.id %}selected{% endif %}>{{ t.name }}, {{ t.academic_year }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="class_id">Class</label>
+    <select id="class_id" name="class_id">
+      {% for c in classes %}<option value="{{ c.id }}" {% if c.id == cls.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn quiet" type="submit">Show</button>
+</form>
+
+<h2>{{ cls.name }} fees, {{ term.name }} {{ term.academic_year }}</h2>
+{% if items %}
+<div class="table-scroll">
+  <table class="ruled entry">
+    <thead><tr><th scope="col">Fee</th><th scope="col" class="num">Amount ({{ currency }})</th><th scope="col" class="num">Order</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>
+          <form id="item-{{ item.id }}" method="post" action="/portal/admin/fees/{{ term.id }}/{{ cls.id }}/items/{{ item.id }}">{{ csrf_field(csrf) }}</form>
+          <input form="item-{{ item.id }}" type="text" name="name" value="{{ item.name }}" maxlength="80" required aria-label="Name of fee">
+        </td>
+        <td class="num"><input form="item-{{ item.id }}" class="money-input" type="text" inputmode="decimal" name="amount" value="{{ money(item.amount) }}" maxlength="20" required aria-label="Amount for {{ item.name }}"></td>
+        <td class="num"><input form="item-{{ item.id }}" class="num-input" type="number" name="position" value="{{ item.position }}" min="0" max="999" aria-label="Order of {{ item.name }}"></td>
+        <td>
+          <div class="actions">
+            <button form="item-{{ item.id }}" class="linkbtn" type="submit">Save</button>
+            <form method="post" action="/portal/admin/fees/{{ term.id }}/{{ cls.id }}/items/{{ item.id }}/delete">
+              {{ csrf_field(csrf) }}
+              <button class="linkbtn danger" type="submit" aria-label="Remove {{ item.name }} from the bill">Remove</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><th scope="row">Total per student</th><td class="num"><strong>{{ money(total_fees, currency) }}</strong></td><td colspan="2"></td></tr></tfoot>
+  </table>
+</div>
+<p class="muted small">Changing or removing a fee changes the bill of every student billed in this class for this term. Payments are never changed.</p>
+{% else %}
+<p>{{ cls.name }} has no fees for this term yet.</p>
+{% if earlier %}
+<form class="filters" method="post" action="/portal/admin/fees/{{ term.id }}/{{ cls.id }}/copy">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="from_term_id">Copy the fees from</label>
+    <select id="from_term_id" name="from_term_id">
+      {% for t in earlier %}<option value="{{ t.id }}">{{ t.name }}, {{ t.academic_year }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn quiet" type="submit">Copy</button>
+</form>
+{% endif %}
+{% endif %}
+
+<h3>Add a fee</h3>
+<form class="filters" method="post" action="/portal/admin/fees/{{ term.id }}/{{ cls.id }}/items">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="name">Fee</label>
+    <input id="name" type="text" name="name" maxlength="80" required>
+  </div>
+  <div class="field">
+    <label for="amount">Amount ({{ currency }})</label>
+    <input id="amount" class="money-input" type="text" inputmode="decimal" name="amount" maxlength="20" required>
+  </div>
+  <div class="field">
+    <label for="position">Order</label>
+    <input id="position" class="num-input" type="number" name="position" value="{{ items|length }}" min="0" max="999">
+  </div>
+  <button class="btn" type="submit">Add fee</button>
+</form>
+<p class="hint">For example, Tuition 1,200 or PTA dues 50. Each fee is billed to every student in the class.</p>
+
+<h2>Students</h2>
+{% if not overview %}
+<p>There are no students in this class.</p>
+{% else %}
+{% if unbilled and items %}
+<div class="notice">
+  <p>{{ unbilled|length }} {{ "student is" if unbilled|length == 1 else "students are" }} not billed for this term yet.</p>
+  <form method="post" action="/portal/admin/fees/{{ term.id }}/{{ cls.id }}/bill">
+    {{ csrf_field(csrf) }}
+    <button class="btn" type="submit">Bill {{ unbilled|length }} {{ "student" if unbilled|length == 1 else "students" }}</button>
+  </form>
+</div>
+{% endif %}
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col">Student</th><th scope="col" class="num">Fees</th><th scope="col" class="num">Paid</th><th scope="col" class="num">Balance</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for st in overview %}
+      <tr>
+        <th scope="row">{{ st.student.full_name }}<br><span class="muted small plain">{{ st.student.admission_no }}{% if st.student.class_id != cls.id %}, now in {{ st.student.school_class.name if st.student.school_class else "no class" }}{% endif %}</span></th>
+        <td class="num">{% if st.billed %}{{ money(st.charges) }}{% else %}<span class="none">Not billed</span>{% endif %}</td>
+        <td class="num">{{ money(st.paid) }}</td>
+        <td class="num">
+          {% if not st.billed and not st.paid %}<span class="none">-</span>
+          {% elif st.balance > 0 %}<strong>{{ money(st.balance) }}</strong>
+          {% elif st.balance < 0 %}<span class="state present">{{ money(-st.balance) }} credit</span>
+          {% else %}<span class="state present">{{ tick() }} Paid</span>{% endif %}
+        </td>
+        <td><a href="/portal/admin/fees/students/{{ st.student.id }}?term_id={{ term.id }}" aria-label="Fees and payments for {{ st.student.full_name }}">Payments</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="actions">
+  <a class="btn quiet" href="/portal/admin/fees/{{ term.id }}/{{ cls.id }}/statements.pdf" download>Download all statements (PDF)</a>
+</p>
+{% endif %}
+{% endif %}
+{% endblock %}

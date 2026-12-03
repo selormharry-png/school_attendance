@@ -1,0 +1,21 @@
+{% macro tick() -%}
+<svg class="tick" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+{%- endmacro %}
+
+{% macro csrf_field(csrf) -%}
+<input type="hidden" name="csrf" value="{{ csrf }}">
+{%- endmacro %}
+
+{# Lets a parent with several children jump between them. Shown only when there is a choice. #}
+{% macro child_switcher(children, current_id, suffix="") -%}
+{% if children|length > 1 %}
+<nav class="children-nav" aria-label="Your children">
+  {% for c in children %}
+  <a href="/portal/children/{{ c.id }}{{ suffix }}" {% if c.id == current_id %}aria-current="page"{% endif %}>
+    <span class="who-name">{{ c.full_name }}</span>
+    <span class="who-class">{{ c.school_class.name if c.school_class else ("Left" if c.left_on else "No class") }}</span>
+  </a>
+  {% endfor %}
+</nav>
+{% endif %}
+{%- endmacro %}

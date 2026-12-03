@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}Void receipt {{ receipt_no(payment) }} - {{ school_name }}{% endblock %}
+{% block content %}
+<p class="small"><a href="/portal/admin/fees/students/{{ payment.student_id }}?term_id={{ payment.term_id }}">Back to {{ payment.student.full_name }}</a></p>
+<h1>Void receipt {{ receipt_no(payment) }}?</h1>
+{% if payment.voided_at %}
+<p>This payment is already voided: {{ payment.void_reason }}</p>
+{% else %}
+<dl class="facts">
+  <dt>Student</dt><dd>{{ payment.student.full_name }}</dd>
+  <dt>Amount</dt><dd>{{ money(payment.amount, currency) }}</dd>
+  <dt>Paid on</dt><dd>{{ payment.paid_on|nice_date }}</dd>
+  <dt>Method</dt><dd>{{ methods.get(payment.method, payment.method) }}{% if payment.reference %}, {{ payment.reference }}{% endif %}</dd>
+</dl>
+<p>Void a payment only if it was entered by mistake or the money never arrived. It stays on record, marked void, and no longer counts towards the balance. This cannot be undone: if needed, record the payment again.</p>
+<form class="stack" method="post" action="/portal/admin/fees/payments/{{ payment.id }}/void">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="reason">Reason</label>
+    <input id="reason" type="text" name="reason" maxlength="200" required>
+    <p class="hint">For example, entered twice, or wrong student.</p>
+  </div>
+  <div class="actions">
+    <button class="btn danger" type="submit">Void payment</button>
+    <a href="/portal/admin/fees/students/{{ payment.student_id }}?term_id={{ payment.term_id }}">Keep it</a>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

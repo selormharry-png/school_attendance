@@ -1,0 +1,307 @@
+/* Printed report card. One card per A4 page; on screen it looks like the sheet of paper.
+   No JavaScript: printing is done with the browser's own Print command. */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("/static/fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("/static/fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --ink: #17233a;
+  --ink-soft: #4a5870;
+  --band: #1f3a7a; /* table headings */
+  --band-ink: #ffffff;
+  --rule: #c9d6e8;
+  --wash: #f2f6fb;
+  --stamp: #a5271e;
+  --link: #1d3fa6;
+  --sans: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 1rem;
+  background: #e7ecf3;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 10.5pt;
+  line-height: 1.35;
+}
+
+a {
+  color: var(--link);
+}
+
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.toolbar {
+  max-width: 210mm;
+  margin: 0 auto 1rem;
+  font-size: 1rem;
+}
+.toolbar p {
+  margin: 0.25rem 0 0;
+  color: var(--ink-soft);
+}
+.toolbar .toolbar-actions {
+  margin: 0.75rem 0 0.5rem;
+}
+.download {
+  display: inline-block;
+  padding: 0.55rem 1.1rem;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 3px;
+}
+.download:hover {
+  background: var(--band);
+}
+.download.quiet {
+  margin-left: 0.5rem;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.download.quiet:hover {
+  background: var(--wash);
+}
+.empty {
+  max-width: 210mm;
+  margin: 0 auto;
+}
+
+/* ---------------------------------------------------------------- the sheet */
+
+.card {
+  max-width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto 1.5rem;
+  padding: 14mm 14mm 12mm;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(23 35 58 / 0.2);
+}
+
+.draft {
+  margin: 0 0 0.75rem;
+  padding: 0.25rem 0.5rem;
+  border: 1.5px dashed var(--stamp);
+  color: var(--stamp);
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* The header keeps its height when the school's details are not filled in yet,
+   so the rest of the card does not move up once they are. */
+.head {
+  text-align: center;
+  margin-bottom: 1rem;
+}
+.head h1 {
+  min-height: 1.3em;
+  margin: 0;
+  font-size: 20pt;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.head .address {
+  min-height: 1.35em;
+  margin: 0.25rem 0 0;
+  color: var(--ink-soft);
+}
+.head .term-line {
+  margin: 0.15rem 0 0;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+h2 {
+  margin: 1.1rem 0 0.4rem;
+  color: var(--band);
+  font-size: 12pt;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: middle;
+}
+.num {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.facts th {
+  width: 17%;
+  font-weight: 700;
+  background: var(--wash);
+}
+.facts td {
+  width: 33%;
+}
+
+.results thead th {
+  background: var(--band);
+  color: var(--band-ink);
+  border-color: var(--band);
+}
+.results tbody th {
+  font-weight: 400;
+}
+.results tbody tr:nth-child(even) th,
+.results tbody tr:nth-child(even) td {
+  background: var(--wash);
+}
+.missing {
+  color: var(--ink-soft);
+}
+
+/* The key runs in two columns so the card fits on one page. */
+.key {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  border-top: 1px solid var(--rule);
+  border-left: 1px solid var(--rule);
+  font-size: 9.5pt;
+}
+.key div {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.key dt {
+  padding: 0.25rem 0.5rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--wash);
+}
+.key dd {
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+}
+
+.remarks {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--rule);
+  background: var(--wash);
+}
+.remarks p {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.signatures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  margin-top: 2.5rem;
+}
+.signatures div {
+  display: flex;
+  flex-direction: column;
+}
+.signatures .line {
+  display: block;
+  height: 2rem;
+  border-bottom: 1px solid var(--ink);
+  margin-bottom: 0.3rem;
+}
+.signatures strong {
+  min-height: 1.35em;
+}
+
+/* ----------------------------------------------------------- narrow screens */
+
+@media (max-width: 40rem) {
+  body {
+    padding: 0.5rem;
+    font-size: 10pt;
+  }
+  .card {
+    min-height: 0;
+    padding: 1rem;
+  }
+  .results,
+  .facts {
+    display: block;
+    overflow-x: auto;
+  }
+  .key {
+    grid-template-columns: 1fr;
+  }
+  .signatures {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* -------------------------------------------------------------------- print */
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  body {
+    padding: 0;
+    background: #fff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .toolbar,
+  .empty {
+    display: none;
+  }
+  .card {
+    max-width: none;
+    width: 210mm;
+    min-height: 0; /* a card with many subjects runs onto a second page, never cut off */
+    padding: 12mm 13mm 10mm;
+    margin: 0;
+    box-shadow: none;
+    break-after: page;
+  }
+  .card:last-of-type {
+    break-after: auto;
+  }
+  tr,
+  .remarks,
+  .signatures {
+    break-inside: avoid;
+  }
+}

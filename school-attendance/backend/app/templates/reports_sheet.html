@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}{{ subject.name }}, {{ cls.name }} - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<p class="small"><a href="/portal/reports?term_id={{ term.id }}&amp;class_id={{ cls.id }}">Report cards for {{ cls.name }}</a></p>
+<h1>{{ subject.name }}</h1>
+<p class="lede">{{ cls.name }}, {{ term.name }} {{ term.academic_year }}</p>
+
+{% if subject.kind == "descriptive" %}
+<p>Choose each child's level and note what you observed. Leave a row empty if you have not assessed the child yet.</p>
+{% else %}
+<p>Class score out of {{ class_max }}, exam out of {{ exam_max }}. The total and grade are worked out when you save. One decimal place is allowed, such as 26.5. Leave a box empty if the score is not ready.</p>
+{% endif %}
+
+<form method="post" action="/portal/reports/{{ term.id }}/{{ cls.id }}/subjects/{{ subject.id }}">
+  {{ csrf_field(csrf) }}
+  <div class="table-scroll">
+    <table class="ruled entry">
+      <thead>
+        <tr>
+          <th scope="col">Student</th>
+          {% if subject.kind == "descriptive" %}
+          <th scope="col">Level</th>
+          <th scope="col">What you observed</th>
+          {% else %}
+          <th scope="col">Class score <span class="plain">(/{{ class_max }})</span></th>
+          <th scope="col">Exam <span class="plain">(/{{ exam_max }})</span></th>
+          <th scope="col" class="num">Saved total</th>
+          <th scope="col">Remark</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        {% set sid = r.student.id %}
+        {% set sent = submitted.get(sid, {}) %}
+        {% set m = r.mark %}
+        <tr {% if problems.get(sid) %}class="has-problem"{% endif %}>
+          <th scope="row">
+            {{ r.student.full_name }}
+            {% if r.locked %}<br><span class="muted small plain">Published, cannot be changed</span>{% endif %}
+            {% if problems.get(sid) %}<br><span class="problem small" id="problem-{{ sid }}">{{ problems[sid] }}</span>{% endif %}
+          </th>
+          {% if subject.kind == "descriptive" %}
+          <td>
+            {% set level = sent.level if "level" in sent else (m.level if m and m.level else "") %}
+            <select name="level-{{ sid }}" aria-label="Level for {{ r.student.full_name }}" {% if r.locked %}disabled{% endif %}>
+              <option value="">Not assessed</option>
+              {% for code, label in levels %}<option value="{{ code }}" {% if level == code %}selected{% endif %}>{{ code }}: {{ label }}</option>{% endfor %}
+            </select>
+          </td>
+          {% else %}
+          <td><input class="num-input" type="text" inputmode="decimal" name="class_score-{{ sid }}" value="{{ sent.class_score if 'class_score' in sent else (m.class_score|score if m and m.class_score is not none else '') }}" maxlength="5" aria-label="Class score for {{ r.student.full_name }}" {% if r.locked %}disabled{% endif %}></td>
+          <td><input class="num-input" type="text" inputmode="decimal" name="exam_score-{{ sid }}" value="{{ sent.exam_score if 'exam_score' in sent else (m.exam_score|score if m and m.exam_score is not none else '') }}" maxlength="5" aria-label="Exam score for {{ r.student.full_name }}" {% if r.locked %}disabled{% endif %}></td>
+          <td class="num">{% if r.saved %}{{ r.saved.total|score }} <strong>{{ r.saved.grade }}</strong>{% else %}<span class="none">-</span>{% endif %}</td>
+          {% endif %}
+          <td><input type="text" name="remark-{{ sid }}" value="{{ sent.remark if 'remark' in sent else (m.remark if m else '') }}" maxlength="200" aria-label="{{ 'Observation' if subject.kind == 'descriptive' else 'Remark' }} for {{ r.student.full_name }}" {% if r.locked %}disabled{% endif %}></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="actions"><button class="btn" type="submit">Save results</button> <a href="/portal/reports?term_id={{ term.id }}&amp;class_id={{ cls.id }}">Cancel</a></p>
+</form>
+{% endblock %}

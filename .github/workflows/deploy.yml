@@ -1,0 +1,170 @@
+# Test, build and deploy the school portal to the EC2 server made by ec2/ (Terraform).
+#
+# On every push to main that touches the app:
+#   1. test    run the backend tests against PostgreSQL 16
+#   2. deploy  build the backend image, push it to ECR, upload the release files to S3,
+#              then tell the server (through SSM, no SSH) to run deploy/release.sh
+#
+# Repository settings needed (Settings > Environments > "production" > variables):
+#   AWS_REGION      eu-central-1
+#   AWS_ROLE_ARN    terraform output github_role_arn
+#   ECR_IMAGE       terraform output ecr_image
+#   RELEASE_BUCKET  terraform output app_bucket
+#   INSTANCE_ID     terraform output instance_id
+#   HEALTH_URL      optional, e.g. https://portal.yourschool.edu.gh/health
+# No AWS keys are stored: GitHub signs in with OIDC to the role ec2/github.tf creates.
+
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "school-attendance/backend/**"
+      - "school-attendance/deploy/**"
+      - "school-attendance/docker-compose.yml"
+      - "school-attendance/.env.example"
+      - ".github/workflows/deploy.yml"
+  # Pull requests run only the tests (the deploy job is skipped). No path filter here,
+  # so the "test" check always reports and can be required before merging.
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # "Run workflow" button, e.g. to redeploy
+
+# One deploy at a time; a newer push waits instead of cancelling one halfway.
+# Pull request runs have their own group, so they never wait behind a deploy.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('test-{0}', github.ref) || 'deploy-production' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: school-attendance/backend
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: school
+          POSTGRES_PASSWORD: school
+          POSTGRES_DB: school_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U school -d school_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13" # same as the Dockerfile
+          cache: pip
+          cache-dependency-path: school-attendance/backend/requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run tests
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://school:school@localhost:5432/school_test
+        run: pytest -q
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The AWS role only trusts jobs in this environment. Add required reviewers to it
+    # in GitHub to approve each deploy by hand.
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # for the OIDC sign-in to AWS
+
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECR_IMAGE: ${{ vars.ECR_IMAGE }}
+      RELEASE_BUCKET: ${{ vars.RELEASE_BUCKET }}
+      INSTANCE_ID: ${{ vars.INSTANCE_ID }}
+      SHA: ${{ github.sha }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Sign in to ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build and push the backend image
+        uses: docker/build-push-action@v7
+        with:
+          context: school-attendance/backend
+          platforms: linux/amd64 # the server is x86_64 (t3)
+          push: true
+          tags: ${{ vars.ECR_IMAGE }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+
+      - name: Upload the release files
+        working-directory: school-attendance
+        run: |
+          dest="s3://$RELEASE_BUCKET/releases/$SHA"
+          aws s3 cp docker-compose.yml "$dest/docker-compose.yml" --only-show-errors
+          aws s3 cp .env.example "$dest/.env.example" --only-show-errors
+          aws s3 cp deploy "$dest/deploy" --recursive --only-show-errors
+
+      - name: Deploy on the server
+        run: |
+          image="$ECR_IMAGE:$SHA"
+          params=$(jq -n \
+            --arg b "$RELEASE_BUCKET" --arg s "$SHA" --arg i "$image" --arg r "$AWS_REGION" \
+            '{
+              commands: [
+                "export PATH=$PATH:/snap/bin",
+                "aws s3 cp --region \($r) --only-show-errors s3://\($b)/releases/\($s)/deploy/release.sh /tmp/release.sh",
+                "sh /tmp/release.sh \($b) \($s) \($i) \($r)"
+              ],
+              executionTimeout: ["900"]
+            }')
+
+          cmd_id=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "deploy ${SHA:0:12}" \
+            --parameters "$params" \
+            --query Command.CommandId --output text)
+          echo "SSM command: $cmd_id"
+
+          # Wait for it to finish (fails fast if the command fails), then show its output.
+          sleep 5
+          aws ssm wait command-executed --command-id "$cmd_id" --instance-id "$INSTANCE_ID" || true
+
+          result=$(aws ssm get-command-invocation --command-id "$cmd_id" --instance-id "$INSTANCE_ID")
+          echo "$result" | jq -r '.StandardOutputContent'
+          echo "$result" | jq -r '.StandardErrorContent' >&2
+          status=$(echo "$result" | jq -r '.Status')
+          echo "Status: $status"
+          [ "$status" = "Success" ]
+
+      - name: Check the portal answers
+        if: vars.HEALTH_URL != ''
+        run: curl -fsS --retry 6 --retry-delay 5 --retry-all-errors "${{ vars.HEALTH_URL }}"

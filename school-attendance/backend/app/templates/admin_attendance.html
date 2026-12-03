@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, tick %}
+{% block title %}Attendance - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<h1>Attendance</h1>
+
+{% if not classes %}
+<p>There are no classes yet. <a href="/portal/admin/classes">Add a class</a> to start.</p>
+{% else %}
+<form class="filters" method="get" action="/portal/admin/attendance">
+  <div class="field">
+    <label for="class_id">Class</label>
+    <select id="class_id" name="class_id">
+      {% for c in classes %}<option value="{{ c.id }}" {% if selected and c.id == selected.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="day">Date</label>
+    <input id="day" type="date" name="day" value="{{ day.isoformat() }}">
+  </div>
+  <button class="btn quiet" type="submit">Show</button>
+</form>
+
+{% if rows %}
+<p><strong>{{ present }}</strong> of {{ rows|length }} arrived on {{ day|nice_date }}{% if absences_count and present < rows|length %}, <strong>{{ rows|length - present }}</strong> absent{% endif %}.
+  {% if holiday %}<span class="muted">No school: {{ holiday }}.</span>{% elif not school_day %}<span class="muted">Not a school day (weekend, or outside a term).</span>{% endif %}</p>
+<div class="table-scroll">
+  <table class="ruled">
+    <thead>
+      <tr><th scope="col">Student</th><th scope="col" class="num">Arrived</th><th scope="col" class="num">Left</th><th scope="col">Entries</th></tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <th scope="row">{{ r.student.full_name }}<br><span class="muted small plain">{{ r.student.admission_no }}</span></th>
+        <td class="num">{% if r.first_in %}<span class="state present">{{ tick() }} {{ r.first_in|hhmm }}</span>{% elif absences_count %}<span class="state absent">Absent</span>{% else %}<span class="none">None</span>{% endif %}</td>
+        <td class="num">{{ r.last_out|hhmm }}</td>
+        <td>
+          {% for e in r.records %}
+          <form method="post" action="/portal/admin/attendance/{{ e.id }}/delete">
+            {{ csrf_field(csrf) }}
+            <input type="hidden" name="class_id" value="{{ selected.id }}">
+            <input type="hidden" name="day" value="{{ day.isoformat() }}">
+            {{ "In" if e.kind == "in" else "Out" }} {{ e.at|hhmm }}
+            <button class="linkbtn danger" type="submit" aria-label="Remove {{ 'arrival' if e.kind == 'in' else 'departure' }} at {{ e.at|hhmm }} for {{ r.student.full_name }}">Remove</button>
+          </form><br>
+          {% else %}
+          <span class="none">No entries</span>
+          {% endfor %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="muted small">Remove an entry only to correct a mistake, such as a tick against the wrong student. Teachers cannot undo an entry once it has reached the school's records.</p>
+{% else %}
+<p>There are no students in this class yet.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

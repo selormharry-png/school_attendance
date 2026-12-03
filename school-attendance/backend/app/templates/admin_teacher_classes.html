@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}Classes for {{ teacher.full_name }} - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<p class="small"><a href="/portal/admin/teachers">All teachers</a></p>
+<h1>Classes for {{ teacher.full_name }}</h1>
+{% if classes %}
+<form class="stack wide" method="post" action="/portal/admin/teachers/{{ teacher.id }}/classes">
+  {{ csrf_field(csrf) }}
+  <fieldset>
+    <legend>This teacher takes attendance for</legend>
+    <div class="checks">
+      {% for c in classes %}
+      <label class="check"><input type="checkbox" name="class_ids" value="{{ c.id }}" {% if c.id in selected %}checked{% endif %}> {{ c.name }}</label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <div class="actions">
+    <button class="btn" type="submit">Save classes</button>
+    <a href="/portal/admin/teachers">Cancel</a>
+  </div>
+</form>
+{% else %}
+<p>There are no classes yet. <a href="/portal/admin/classes">Add a class</a> first.</p>
+{% endif %}
+{% endblock %}

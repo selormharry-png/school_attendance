@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}{{ title }} - {{ school_name }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<p>{{ message }}</p>
+<form class="actions" method="post" action="{{ action }}">
+  {{ csrf_field(csrf) }}
+  <button class="btn danger" type="submit">{{ confirm_label or "Remove" }}</button>
+  <a href="{{ back }}">Keep it</a>
+</form>
+{% endblock %}

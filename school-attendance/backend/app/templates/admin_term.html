@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}{{ term.name }}, {{ term.academic_year }} - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<p class="small"><a href="/portal/admin/terms">All terms</a></p>
+<h1>{{ term.name }}, {{ term.academic_year }}</h1>
+<p><strong>{{ days }}</strong> school {{ "day" if days == 1 else "days" }}: every weekday from {{ term.starts_on|nice_date }} to {{ term.ends_on|nice_date }}, except the days below.</p>
+
+<h2>Days with no school</h2>
+{% if term.holidays %}
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col">Date</th><th scope="col">Reason</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for h in term.holidays %}
+      <tr>
+        <th scope="row">{{ h.day|nice_date }}</th>
+        <td>{{ h.description }}</td>
+        <td>
+          <form method="post" action="/portal/admin/terms/{{ term.id }}/holidays/{{ h.id }}/delete">
+            {{ csrf_field(csrf) }}
+            <button class="linkbtn danger" type="submit" aria-label="Make {{ h.day|nice_date }} a school day again">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="muted">None yet. Weekends are never counted, so only add weekdays such as public holidays and mid-term breaks.</p>
+{% endif %}
+
+<h3>Add days with no school</h3>
+<form class="stack" method="post" action="/portal/admin/terms/{{ term.id }}/holidays">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="first_day">Day</label>
+    <input id="first_day" type="date" name="first_day" min="{{ term.starts_on.isoformat() }}" max="{{ term.ends_on.isoformat() }}" required>
+  </div>
+  <div class="field">
+    <label for="last_day">Until (optional)</label>
+    <input id="last_day" type="date" name="last_day" min="{{ term.starts_on.isoformat() }}" max="{{ term.ends_on.isoformat() }}" aria-describedby="last-hint">
+    <p class="hint" id="last-hint">For a break of several days. Weekends in between are skipped.</p>
+  </div>
+  <div class="field">
+    <label for="description">Reason (optional)</label>
+    <input id="description" type="text" name="description" maxlength="80">
+    <p class="hint">For example, a public holiday or the mid-term break.</p>
+  </div>
+  <div><button class="btn" type="submit">Add</button></div>
+</form>
+
+<h2>Change the term</h2>
+<form class="stack" method="post" action="/portal/admin/terms/{{ term.id }}">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="academic_year">Academic year</label>
+    <input id="academic_year" type="text" name="academic_year" maxlength="20" value="{{ term.academic_year }}" required>
+  </div>
+  <div class="field">
+    <label for="name">Term</label>
+    <input id="name" type="text" name="name" maxlength="40" value="{{ term.name }}" required>
+  </div>
+  <div class="field">
+    <label for="starts_on">First day</label>
+    <input id="starts_on" type="date" name="starts_on" value="{{ term.starts_on.isoformat() }}" required>
+  </div>
+  <div class="field">
+    <label for="ends_on">Last day</label>
+    <input id="ends_on" type="date" name="ends_on" value="{{ term.ends_on.isoformat() }}" required aria-describedby="ends-hint">
+    <p class="hint" id="ends-hint">Days with no school that fall outside the new dates are removed.</p>
+  </div>
+  <div><button class="btn quiet" type="submit">Save dates</button></div>
+</form>
+{% endblock %}

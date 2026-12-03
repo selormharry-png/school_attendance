@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Teacher account - {{ school_name }}{% endblock %}
+{% block content %}
+<h1>Hello, {{ user.full_name }}</h1>
+
+<h2>Attendance</h2>
+<p>Attendance is taken in the app. Sign in to the school's mobile app with this same email address and password.</p>
+
+{% if my_week is not none %}
+<h2>Your clock-ins this week</h2>
+<ul class="rows">
+  {% for d in my_week if d.school_day or d.arrived %}
+  <li class="row">
+    <span>{{ d.day|nice_date }}</span>
+    <p class="small">
+      {% if d.arrived %}{{ d.arrived|hhmm }}{% if d.left %} to {{ d.left|hhmm }}{% endif %}{% if d.late_minutes %} <span class="state late">{{ d.late_minutes }} min late</span>{% endif %}
+      {% elif d.absent %}<span class="none">No clock-in</span>{% else %}<span class="none">Not yet</span>{% endif %}
+    </p>
+  </li>
+  {% endfor %}
+</ul>
+<p class="muted small">From the school's clock-in device. If something is missing, ask the office.</p>
+{% endif %}
+
+<h2>Report cards</h2>
+{% if not user.classes %}
+<p>You are not assigned to any class yet. Please ask the school office.</p>
+{% elif not term %}
+<p>The school office has not set up a term yet, so results cannot be entered.</p>
+{% else %}
+<p>Enter results and remarks for {{ term.name }}, {{ term.academic_year }}:</p>
+<ul class="rows">
+  {% for c in user.classes %}
+  <li class="row">
+    <a class="name" href="/portal/reports?term_id={{ term.id }}&amp;class_id={{ c.id }}">{{ c.name }}</a>
+    <p class="muted small">{{ c.subjects|length }} {{ "subject" if c.subjects|length == 1 else "subjects" }}{% if c.class_teacher_id == user.id %}, you are the class teacher{% endif %}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+<p><a href="/portal/change-password">Change your password</a></p>
+{% endblock %}

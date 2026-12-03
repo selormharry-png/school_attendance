@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, tick %}
+{% block title %}Staff attendance - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+{% include "_staff_nav.html" %}
+
+<form class="filters" method="get" action="/portal/admin/staff">
+  <div class="field">
+    <label for="day">Date</label>
+    <input id="day" type="date" name="day" value="{{ day.isoformat() }}" max="{{ today.isoformat() }}">
+  </div>
+  <button class="btn quiet" type="submit">Show</button>
+</form>
+
+{% if not rows %}
+<p>Nobody is on the staff list yet. <a href="/portal/admin/staff/people">Add your staff</a>, with the number each one has on the device.</p>
+{% else %}
+<p>
+  <strong>{{ present }}</strong> of {{ rows|length }} clocked in on {{ day|nice_date }}{% if late %}, <strong>{{ late }}</strong> late{% endif %}.
+  {% if not school_day %}<span class="muted">This is not a school day (weekend, holiday, or outside a term).</span>{% endif %}
+</p>
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col">Staff member</th><th scope="col" class="num">Arrived</th><th scope="col" class="num">Left</th><th scope="col">Note</th></tr></thead>
+    <tbody>
+      {% for member, d in rows %}
+      <tr>
+        <th scope="row"><a href="/portal/admin/staff/people/{{ member.id }}">{{ member.full_name }}</a>{% if member.job_title %}<br><span class="muted small plain">{{ member.job_title }}</span>{% endif %}</th>
+        <td class="num">{% if d.arrived %}<span class="state present">{{ tick() }} {{ d.arrived|hhmm }}</span>{% else %}<span class="none">{{ "Absent" if d.absent else "Not yet" if day == today and school_day else "-" }}</span>{% endif %}</td>
+        <td class="num">{{ d.left|hhmm }}</td>
+        <td>
+          {% if d.late_minutes %}<span class="state late">{{ d.late_minutes }} min late</span>{% endif %}
+          {% if d.manual %}<span class="muted small">Entered by hand</span>{% endif %}
+          {% if not member.device_pin %}<span class="muted small">No device number</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if unmatched %}
+<h2>Scans from unknown device numbers</h2>
+<p>These numbers clocked in during the last week but belong to nobody on the staff list. Add the person, with that device number, and their scans are counted for them.</p>
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col">Device number</th><th scope="col" class="num">Scans</th><th scope="col">Last scan</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for u in unmatched %}
+      <tr><th scope="row">{{ u.pin }}</th><td class="num">{{ u.count }}</td><td>{{ u.last|nice_date }} {{ u.last|hhmm }}</td><td><a href="/portal/admin/staff/people?pin={{ u.pin }}">Add as staff</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if not devices|selectattr("approved")|list %}
+<p class="notice">No clock-in device is connected yet. See <a href="/portal/admin/staff/devices">Devices</a> to set one up. Until then, the office can add clock-ins by hand on each person's page.</p>
+{% endif %}
+
+<h2>Start of the day</h2>
+<form class="filters" method="post" action="/portal/admin/staff/settings">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="start">Staff start at</label>
+    <input id="start" class="num-input" type="text" inputmode="numeric" name="start" value="{{ start.strftime('%H:%M') }}" maxlength="5" required>
+  </div>
+  <div class="field">
+    <label for="grace">Minutes of grace</label>
+    <input id="grace" class="num-input" type="number" name="grace" value="{{ grace }}" min="0" max="120">
+  </div>
+  <button class="btn quiet" type="submit">Save</button>
+</form>
+<p class="hint">Arriving after {{ start.strftime('%H:%M') }}{% if grace %} plus {{ grace }} minutes{% endif %} counts as late. The first scan of the day is the arrival and the last is the departure.</p>
+{% endblock %}

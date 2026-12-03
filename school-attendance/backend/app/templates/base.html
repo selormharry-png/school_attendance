@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light">
+  <title>{% block title %}{{ school_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <meta name="theme-color" content="#17233a">
+  <link rel="manifest" href="/portal/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="48x48" href="/static/icons/favicon-48.png">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="{{ school_name }}">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap bar">
+      <a class="brand" href="/portal">{{ school_name }}</a>
+      {% if user %}
+      <form class="who" method="post" action="/portal/logout">
+        {% if not user.must_change_password %}<a href="/portal/help" {% if request.url.path == "/portal/help" %}aria-current="page"{% endif %}>Help</a>{% endif %}
+        <span>{{ user.full_name }}</span>
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="linkbtn" type="submit">Sign out</button>
+      </form>
+      {% endif %}
+    </div>
+    {% if user and user.role == "admin" and not user.must_change_password %}
+    {% set path = request.url.path %}
+    <nav class="wrap nav" aria-label="Sections">
+      <a href="/portal/admin" {% if path == "/portal/admin" %}aria-current="page"{% endif %}>Overview</a>
+      <a href="/portal/admin/attendance" {% if path.startswith("/portal/admin/attendance") %}aria-current="page"{% endif %}>Attendance</a>
+      <a href="/portal/reports" {% if path.startswith("/portal/reports") or path.startswith("/portal/admin/terms") or path.startswith("/portal/admin/subjects") or path.startswith("/portal/admin/grading") or path.startswith("/portal/admin/school") %}aria-current="page"{% endif %}>Report cards</a>
+      <a href="/portal/admin/fees" {% if path.startswith("/portal/admin/fees") %}aria-current="page"{% endif %}>Fees</a>
+      <a href="/portal/admin/staff" {% if path.startswith("/portal/admin/staff") %}aria-current="page"{% endif %}>Staff</a>
+      <a href="/portal/admin/students" {% if path.startswith("/portal/admin/students") %}aria-current="page"{% endif %}>Students</a>
+      <a href="/portal/admin/parents" {% if path.startswith("/portal/admin/parents") %}aria-current="page"{% endif %}>Parents</a>
+      <a href="/portal/admin/teachers" {% if path.startswith("/portal/admin/teachers") %}aria-current="page"{% endif %}>Teachers</a>
+      <a href="/portal/admin/classes" {% if path.startswith("/portal/admin/classes") %}aria-current="page"{% endif %}>Classes</a>
+      <a href="/portal/admin/activity" {% if path.startswith("/portal/admin/activity") %}aria-current="page"{% endif %}>Activity</a>
+    </nav>
+    {% elif user and user.role == "teacher" and not user.must_change_password %}
+    {% set path = request.url.path %}
+    <nav class="wrap nav" aria-label="Sections">
+      <a href="/portal" {% if path == "/portal" %}aria-current="page"{% endif %}>Home</a>
+      <a href="/portal/reports" {% if path.startswith("/portal/reports") %}aria-current="page"{% endif %}>Report cards</a>
+    </nav>
+    {% endif %}
+  </header>
+  <main id="main" class="wrap {% block width %}{% endblock %}">
+    {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

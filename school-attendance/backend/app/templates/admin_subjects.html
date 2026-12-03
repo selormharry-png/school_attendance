@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}Subjects - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<p class="small"><a href="/portal/reports">Report cards</a></p>
+<h1>Subjects</h1>
+<p>Add every subject once, then choose each class's subjects on its <a href="/portal/admin/classes">settings page</a>.</p>
+
+{% for kind, label in report_types.items() %}
+<h2>{{ label }}</h2>
+{% set items = subjects|selectattr("kind", "equalto", kind)|list %}
+{% if items %}
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col" class="num">Order</th><th scope="col">Name</th><th scope="col">Covers</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for s in items %}
+      <tr>
+        <td class="num">{{ s.position }}</td>
+        <th scope="row">{{ s.name }}</th>
+        <td>{{ s.detail or "" }}</td>
+        <td><a href="/portal/admin/subjects/{{ s.id }}" aria-label="Edit {{ s.name }}">Edit</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="muted">None yet.</p>
+{% endif %}
+{% endfor %}
+
+<h2>Add a subject</h2>
+<form class="stack" method="post" action="/portal/admin/subjects">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="name">Name</label>
+    <input id="name" type="text" name="name" maxlength="80" required>
+    <p class="hint">For example, Mathematics, or Language and Literacy.</p>
+  </div>
+  <fieldset>
+    <legend>Kind</legend>
+    <div class="checks">
+      {% for value, label in report_types.items() %}
+      <label class="check"><input type="radio" name="kind" value="{{ value }}" {% if loop.first %}checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <div class="field">
+    <label for="detail">What it covers (optional)</label>
+    <input id="detail" type="text" name="detail" maxlength="120">
+    <p class="hint">Printed after the name, for example "Phonics, Storytelling".</p>
+  </div>
+  <div class="field">
+    <label for="position">Order on the report card</label>
+    <input id="position" type="number" name="position" value="0" min="0" max="999" inputmode="numeric">
+    <p class="hint">Lower numbers come first. Subjects with the same number are sorted by name.</p>
+  </div>
+  <div><button class="btn" type="submit">Add subject</button></div>
+</form>
+{% endblock %}

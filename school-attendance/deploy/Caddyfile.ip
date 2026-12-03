@@ -1,0 +1,10 @@
+# Only for a first look before the school has a domain: serves the whole portal over
+# plain http on port 80, at http://<server IP>/portal. Nothing is encrypted, so never use
+# real passwords. In .env set CADDYFILE=Caddyfile.ip and COOKIE_SECURE=false; once the
+# domain points at the server, remove both lines and set DOMAIN (see DEPLOY.md).
+
+:80 {
+	encode zstd gzip
+	reverse_proxy backend:8000
+	header -Server
+}

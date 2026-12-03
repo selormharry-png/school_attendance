@@ -1,0 +1,8 @@
+{% set path = request.url.path %}
+<h1>Staff attendance</h1>
+<nav class="range" aria-label="Staff attendance">
+  <a href="/portal/admin/staff" {% if path == "/portal/admin/staff" %}aria-current="true"{% endif %}>Daily register</a>
+  <a href="/portal/admin/staff/summary" {% if path.startswith("/portal/admin/staff/summary") %}aria-current="true"{% endif %}>Summary</a>
+  <a href="/portal/admin/staff/people" {% if path.startswith("/portal/admin/staff/people") %}aria-current="true"{% endif %}>Staff list</a>
+  <a href="/portal/admin/staff/devices" {% if path.startswith("/portal/admin/staff/devices") %}aria-current="true"{% endif %}>Devices</a>
+</nav>

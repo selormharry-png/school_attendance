@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}Students - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<h1>Students</h1>
+<p class="small">Students who have left: <a href="/portal/admin/retention">{{ former }} former {{ "student" if former == 1 else "students" }}, and how long their records are kept</a>.</p>
+
+<form class="filters" method="get" action="/portal/admin/students" role="search">
+  <div class="field">
+    <label for="q">Find a student</label>
+    <input id="q" type="search" name="q" value="{{ q }}" maxlength="80">
+  </div>
+  <button class="btn quiet" type="submit">Search</button>
+</form>
+
+{% if students %}
+<div class="table-scroll">
+  <table class="ruled">
+    <thead>
+      <tr><th scope="col">Name</th><th scope="col">Admission no.</th><th scope="col">Class</th><th scope="col">Parent</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+    </thead>
+    <tbody>
+      {% for s in students %}
+      <tr>
+        <th scope="row">{{ s.full_name }}</th>
+        <td>{{ s.admission_no }}</td>
+        <td>{{ s.school_class.name if s.school_class else "None" }}</td>
+        <td>{{ s.parent.full_name }}<br><span class="muted small">{{ s.parent.email }}{% if s.parent.children|length > 1 %}, {{ s.parent.children|length }} children{% endif %}</span></td>
+        <td>
+          <div class="actions">
+            <form method="post" action="/portal/admin/users/{{ s.parent.id }}/reset-password">
+              {{ csrf_field(csrf) }}
+              <button class="linkbtn" type="submit">Reset parent's password</button>
+            </form>
+            <a href="/portal/admin/fees/students/{{ s.id }}" aria-label="Fees for {{ s.full_name }}">Fees</a>
+            <a href="/portal/admin/students/{{ s.id }}/parent" aria-label="Change the parent of {{ s.full_name }}">Change parent</a>
+            <a href="/portal/admin/students/{{ s.id }}/leave" aria-label="{{ s.full_name }} leaves the school">Leaves</a>
+            <a href="/portal/admin/students/{{ s.id }}/delete">Remove</a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% elif q %}
+<p>No students match "{{ q }}".</p>
+{% else %}
+<p>There are no students yet. Register the first one below.</p>
+{% endif %}
+
+<h2>Register a student</h2>
+{% if not classes %}
+<p>Add a <a href="/portal/admin/classes">class</a> first, so the student can be placed in it.</p>
+{% else %}
+<form class="stack wide" method="post" action="/portal/admin/students">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="full_name">Student's full name</label>
+    <input id="full_name" type="text" name="full_name" maxlength="120" value="{{ form.full_name or '' }}" required>
+  </div>
+  <div class="field">
+    <label for="admission_no">Admission number</label>
+    <input id="admission_no" type="text" name="admission_no" maxlength="40" value="{{ form.admission_no or '' }}" required>
+  </div>
+  <div class="field">
+    <label for="class_id">Class</label>
+    <select id="class_id" name="class_id" required>
+      {% for c in classes %}<option value="{{ c.id }}" {% if form.class_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <fieldset>
+    <legend>Parent</legend>
+    <p class="hint">Brothers and sisters share one parent login, so the parent sees all their children, in any class, when they sign in.</p>
+    {% if parents %}
+    <div class="field">
+      <label for="parent_id">A parent who already has children here</label>
+      <select id="parent_id" name="parent_id">
+        <option value="">No, a new parent (fill in below)</option>
+        {% for p in parents %}
+        <option value="{{ p.id }}" {% if form.parent_id == p.id %}selected{% endif %}>{{ p.full_name }} ({{ p.email }}): {{ p.children|map(attribute="full_name")|join(", ") }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="field">
+      <label for="parent_name">New parent's full name</label>
+      <input id="parent_name" type="text" name="parent_name" maxlength="120" value="{{ form.parent_name or '' }}">
+    </div>
+    <div class="field">
+      <label for="parent_email">New parent's email address</label>
+      <input id="parent_email" type="email" name="parent_email" maxlength="254" value="{{ form.parent_email or '' }}" aria-describedby="parent-hint">
+      <p class="hint" id="parent-hint">This address is the parent's sign-in to the portal. If it already has an account, the child is added to that account too.</p>
+    </div>
+  </fieldset>
+  <div><button class="btn" type="submit">Register student</button></div>
+</form>
+{% endif %}
+{% endblock %}

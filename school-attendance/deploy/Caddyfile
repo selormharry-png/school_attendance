@@ -1,0 +1,31 @@
+# HTTPS in front of the school portal.
+# With DOMAIN set to the school's address (e.g. portal.yourschool.edu.gh), Caddy gets a
+# free certificate from Let's Encrypt and renews it. With DOMAIN=localhost it uses its
+# own certificate, for trying it out (the browser warns about it).
+# Before there is a domain, use Caddyfile.ip instead (see the note in that file).
+
+# Clock-in devices (staff attendance) that cannot use HTTPS send to port 80. Only their
+# path is served over plain http; everything else is sent to https.
+http://{$DOMAIN} {
+	handle /iclock/* {
+		reverse_proxy backend:8000
+	}
+	handle {
+		redir https://{host}{uri} 308
+	}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# The app itself sends visitors of the bare address to /portal, and sets the
+	# security headers (including HSTS when COOKIE_SECURE=true).
+	reverse_proxy backend:8000
+
+	header -Server
+
+	log {
+		output stdout
+		format console
+	}
+}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import child_switcher %}
+{% block title %}School fees, {{ student.full_name }} - {{ school_name }}{% endblock %}
+{% block content %}
+<p class="small"><a href="/portal/children/{{ student.id }}">Back to {{ student.full_name }}</a></p>
+{{ child_switcher(siblings, student.id, "/fees") }}
+<h1>School fees</h1>
+<p class="lede">{{ student.full_name }}, {{ student.admission_no }}</p>
+
+{% if not history %}
+<p>No fees have been billed for {{ student.full_name }} yet.</p>
+{% endif %}
+
+{% for st in history %}
+<section class="fee-term">
+  <h2>{{ st.term.name }}, {{ st.term.academic_year }}</h2>
+  <dl class="counts">
+    <div><dt>fees</dt><dd>{{ money(st.charges) }}</dd></div>
+    <div><dt>paid</dt><dd>{{ money(st.paid) }}</dd></div>
+    <div><dt>{{ "credit" if st.balance < 0 else "to pay" }}</dt><dd>{{ money(st.balance|abs) }}</dd></div>
+  </dl>
+  <p class="muted small">Amounts in {{ currency }}. <a href="/portal/fees/statements/{{ student.id }}/{{ st.term.id }}.pdf" download>Download statement (PDF)</a></p>
+
+  {% if st.items or st.adjustments %}
+  <div class="table-scroll">
+    <table class="ruled">
+      <caption class="sr-only">Fees for {{ st.term.name }}</caption>
+      <thead><tr><th scope="col">Item</th><th scope="col" class="num">Amount</th></tr></thead>
+      <tbody>
+        {% for item in st.items %}<tr><th scope="row">{{ item.name }}</th><td class="num">{{ money(item.amount) }}</td></tr>{% endfor %}
+        {% for a in st.adjustments %}<tr><th scope="row">{% if a.amount < 0 %}Discount: {% endif %}{{ a.description }}</th><td class="num">{{ money(a.amount) }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% set valid = st.payments|rejectattr("voided_at")|list %}
+  {% if valid %}
+  <h3>Payments</h3>
+  <ul class="rows">
+    {% for p in valid %}
+    <li class="row">
+      <div>
+        <span class="name">{{ money(p.amount, currency) }}</span>
+        <div class="muted small">{{ p.paid_on|nice_date }}, {{ methods.get(p.method, p.method) }}{% if p.reference %}, {{ p.reference }}{% endif %}</div>
+      </div>
+      <p><a href="/portal/fees/receipts/{{ p.id }}.pdf" download aria-label="Download receipt {{ receipt_no(p) }}">Receipt {{ receipt_no(p) }}</a></p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endfor %}
+<p class="muted small">Pay at the school office, by bank or by Mobile Money as the school tells you. Each payment shows here once the office has recorded it. If something looks wrong, please contact the office.</p>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, tick %}
+{% block title %}Report cards - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<h1>Report cards</h1>
+
+{% if user.role == "admin" %}
+<nav class="range" aria-label="Report card setup">
+  <a href="/portal/admin/terms">Terms</a>
+  <a href="/portal/admin/subjects">Subjects</a>
+  <a href="/portal/admin/classes">Class settings</a>
+  <a href="/portal/admin/grading">Grading scale</a>
+  <a href="/portal/admin/school">School details</a>
+</nav>
+{% endif %}
+
+{% if not terms %}
+  {% if user.role == "admin" %}
+  <p>Start by adding a <a href="/portal/admin/terms">term</a>, then the <a href="/portal/admin/subjects">subjects</a>, then choose each class's subjects in <a href="/portal/admin/classes">class settings</a>.</p>
+  {% else %}
+  <p>The school office has not set up a term yet.</p>
+  {% endif %}
+{% elif not classes %}
+  <p>{% if user.role == "admin" %}There are no classes yet. <a href="/portal/admin/classes">Add a class</a>.{% else %}You are not assigned to any class yet. Please ask the school office.{% endif %}</p>
+{% else %}
+<form class="filters" method="get" action="/portal/reports">
+  <div class="field">
+    <label for="term_id">Term</label>
+    <select id="term_id" name="term_id">
+      {% for t in terms %}<option value="{{ t.id }}" {% if t.id == term.id %}selected{% endif %}>{{ t.name }}, {{ t.academic_year }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="class_id">Class</label>
+    <select id="class_id" name="class_id">
+      {% for c in classes %}<option value="{{ c.id }}" {% if c.id == cls.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn quiet" type="submit">Show</button>
+</form>
+
+<h2>{{ cls.name }}, {{ term.name }} {{ term.academic_year }}</h2>
+<p class="muted small">{{ "Descriptive levels" if cls.report_type == "descriptive" else "Class score and exam" }}. Class teacher: {{ cls.class_teacher.full_name if cls.class_teacher else "not set" }}.</p>
+
+{% if not cls.subjects %}
+<p>This class has no subjects yet.{% if user.role == "admin" %} Choose them in the <a href="/portal/admin/classes/{{ cls.id }}">class settings</a>.{% else %} Please ask the school office to choose them.{% endif %}</p>
+{% elif not progress %}
+<p>There are no students in this class.</p>
+{% else %}
+<h3>Enter results</h3>
+<ul class="subject-list">
+  {% for s in subjects %}
+  <li><a href="/portal/reports/{{ term.id }}/{{ cls.id }}/subjects/{{ s.id }}">{{ s.name }}</a></li>
+  {% endfor %}
+  {% if can_remark or user.role == "admin" %}
+  <li><a href="/portal/reports/{{ term.id }}/{{ cls.id }}/remarks">Remarks</a></li>
+  {% endif %}
+</ul>
+
+<h3>Progress</h3>
+<div class="table-scroll">
+  <table class="ruled">
+    <thead>
+      <tr><th scope="col">Student</th><th scope="col" class="num">Subjects done</th><th scope="col">Class teacher's remark</th><th scope="col">Head's remark</th><th scope="col">Parents can see it</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+    </thead>
+    <tbody>
+      {% for r in progress %}
+      <tr>
+        <th scope="row">{{ r.student.full_name }}<br><span class="muted small plain">{{ r.student.admission_no }}</span></th>
+        <td class="num">{% if r.done == r.total %}<span class="state present">{{ tick() }} {{ r.done }} of {{ r.total }}</span>{% else %}{{ r.done }} of {{ r.total }}{% endif %}</td>
+        <td>{% if r.teacher_remark %}{{ tick() }}<span class="sr-only">Written</span>{% else %}<span class="none">Not yet</span>{% endif %}</td>
+        <td>{% if r.head_remark %}{{ tick() }}<span class="sr-only">Written</span>{% else %}<span class="none">Not yet</span>{% endif %}</td>
+        <td>{% if r.published %}Yes{% else %}<span class="none">No</span>{% endif %}</td>
+        <td><a href="/portal/reports/{{ term.id }}/{{ cls.id }}/students/{{ r.student.id }}" aria-label="Report card for {{ r.student.full_name }}">View</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<p class="actions">
+  <a class="btn quiet" href="/portal/reports/{{ term.id }}/{{ cls.id }}/print">Print the whole class</a>
+  <a class="btn quiet" href="/portal/reports/{{ term.id }}/{{ cls.id }}/print.pdf" download>Download the whole class as PDF</a>
+</p>
+
+{% if user.role == "admin" %}
+<h3>Publish to parents</h3>
+{% if published == progress|length %}
+<p>All {{ published }} report cards are published. Parents see them on their child's page. To change anything, unpublish first.</p>
+<form method="post" action="/portal/reports/{{ term.id }}/{{ cls.id }}/unpublish">
+  {{ csrf_field(csrf) }}
+  <button class="btn quiet" type="submit">Unpublish</button>
+</form>
+{% else %}
+<p>{% if published %}{{ published }} of {{ progress|length }} are published. {% endif %}Publishing lets parents see the report cards in the portal, and stops any further changes until you unpublish.{% if not complete %} Every subject must have results first.{% endif %}</p>
+<form method="post" action="/portal/reports/{{ term.id }}/{{ cls.id }}/publish">
+  {{ csrf_field(csrf) }}
+  <button class="btn" type="submit" {% if not complete %}disabled{% endif %}>Publish {{ progress|length }} report cards</button>
+</form>
+{% endif %}
+{% endif %}
+{% endif %}
+{% endif %}
+{% endblock %}

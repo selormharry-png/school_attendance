@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}Data retention - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<p class="small"><a href="/portal/admin/students">Students</a></p>
+<h1>Data retention</h1>
+<p>A student's records are kept while they are at the school. After they leave, each kind is kept for the period below and then deleted automatically, once a day. When nothing is left, the student is deleted completely, with the parent's login if they have no other child here, and their name is taken out of the activity log.</p>
+<p class="muted small">Ghana's Data Protection Act (Act 843) asks that personal data is kept no longer than needed. Fee records are usually kept longer, for the accounts. Last run: {% if profile.last_purge_on %}{{ profile.last_purge_on|nice_date }}, {{ profile.last_purge_summary }}{% else %}not yet{% endif %}.</p>
+
+<h2>How long to keep records after a student leaves</h2>
+<form class="filters" method="post" action="/portal/admin/retention">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="attendance">Attendance (years)</label>
+    <input id="attendance" class="num-input" type="number" name="attendance" min="0" max="30" value="{{ profile.keep_attendance_years }}" required>
+  </div>
+  <div class="field">
+    <label for="results">Results and report cards</label>
+    <input id="results" class="num-input" type="number" name="results" min="0" max="30" value="{{ profile.keep_results_years }}" required>
+  </div>
+  <div class="field">
+    <label for="fees">Fees and payments</label>
+    <input id="fees" class="num-input" type="number" name="fees" min="0" max="30" value="{{ profile.keep_fees_years }}" required>
+  </div>
+  <div class="field">
+    <label for="audit_years">Activity log (all entries)</label>
+    <input id="audit_years" class="num-input" type="number" name="audit_years" min="1" max="30" value="{{ profile.keep_audit_years }}" required>
+  </div>
+  <button class="btn quiet" type="submit">Save</button>
+</form>
+<p class="hint">Shortening a period deletes what is now past it at the next daily run. The activity log keeps entries for everyone for its period, then deletes the oldest.</p>
+
+<h2>Due for deletion in the next three months</h2>
+{% if due %}
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col">When</th><th scope="col">Student</th><th scope="col">What</th></tr></thead>
+    <tbody>
+      {% for d in due %}
+      <tr>
+        <td class="nowrap">{% if d.when <= today %}<strong>Next run</strong>{% else %}{{ d.when|nice_date }}{% endif %}</td>
+        <th scope="row">{{ d.student.full_name }} <span class="muted small plain">{{ d.student.admission_no }}</span></th>
+        <td>{{ d.what }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="muted small">To keep a record, download it below first. To stop the deletion, re-admit the student.</p>
+{% else %}
+<p class="muted">Nothing is due.</p>
+{% endif %}
+
+<h2>Former students</h2>
+{% if former %}
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col">Student</th><th scope="col">Left</th><th scope="col">Deleted completely</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for s, p in former %}
+      <tr>
+        <th scope="row">{{ s.full_name }}<br><span class="muted small plain">{{ s.admission_no }}{% if s.last_class %}, was in {{ s.last_class }}{% endif %}</span></th>
+        <td>{{ s.left_on|nice_date }}<br><span class="muted small">{{ s.leaving_reason }}</span></td>
+        <td>{{ p.everything|nice_date }}</td>
+        <td>
+          <div class="actions">
+            <a href="/portal/admin/students/{{ s.id }}/record.pdf" download aria-label="Download the full record of {{ s.full_name }}">Full record (PDF)</a>
+            <a href="/portal/admin/fees/students/{{ s.id }}" aria-label="Fees of {{ s.full_name }}">Fees</a>
+            <form method="post" action="/portal/admin/students/{{ s.id }}/readmit">
+              {{ csrf_field(csrf) }}
+              <label class="sr-only" for="class-{{ s.id }}">Class to re-admit {{ s.full_name }} to</label>
+              <select id="class-{{ s.id }}" name="class_id" class="inline-select">
+                {% for c in classes %}<option value="{{ c.id }}" {% if c.name == s.last_class %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+              </select>
+              <button class="linkbtn" type="submit">Re-admit</button>
+            </form>
+            <a href="/portal/admin/students/{{ s.id }}/delete">Delete now</a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="muted">No student has been marked as left. Do it from the Students page, with "Leaves".</p>
+{% endif %}
+{% endblock %}

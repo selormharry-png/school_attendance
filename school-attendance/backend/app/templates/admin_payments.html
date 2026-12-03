@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Payments received - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<h1>School fees</h1>
+<nav class="range" aria-label="Fees">
+  <a href="/portal/admin/fees">Fees by class</a>
+  <a href="/portal/admin/fees/arrears">Who owes</a>
+  <a href="/portal/admin/fees/payments" aria-current="true">Payments received</a>
+</nav>
+
+<form class="filters" method="get" action="/portal/admin/fees/payments">
+  <div class="field">
+    <label for="first">From</label>
+    <input id="first" type="date" name="first" value="{{ first.isoformat() }}">
+  </div>
+  <div class="field">
+    <label for="last">To</label>
+    <input id="last" type="date" name="last" value="{{ last.isoformat() }}">
+  </div>
+  <button class="btn quiet" type="submit">Show</button>
+</form>
+
+<p>
+  <strong>{{ money(total, currency) }}</strong> received
+  {% if first == last %}on {{ first|nice_date }}{% else %}from {{ first|nice_date }} to {{ last|nice_date }}{% endif %}{% if totals %}:
+  {% for m, amount in totals.items() %}{{ methods.get(m, m) }} {{ money(amount) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}.
+</p>
+
+{% if rows %}
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col">Receipt</th><th scope="col">Date</th><th scope="col">Student</th><th scope="col">Method</th><th scope="col">Reference</th><th scope="col" class="num">Amount</th></tr></thead>
+    <tbody>
+      {% for p in rows %}
+      <tr>
+        <th scope="row"><a href="/portal/fees/receipts/{{ p.id }}.pdf" download aria-label="Download receipt {{ receipt_no(p) }}">{{ receipt_no(p) }}</a></th>
+        <td>{{ p.paid_on|nice_date }}</td>
+        <td><a href="/portal/admin/fees/students/{{ p.student_id }}?term_id={{ p.term_id }}">{{ p.student.full_name }}</a></td>
+        <td>{{ methods.get(p.method, p.method) }}</td>
+        <td>{{ p.reference }}</td>
+        <td class="num">{% if p.voided_at %}<s>{{ money(p.amount) }}</s> <span class="problem small">Void</span>{% else %}{{ money(p.amount) }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="muted small">Voided payments are shown crossed out and are not counted in the total.</p>
+{% else %}
+<p class="muted">No payments in this period.</p>
+{% endif %}
+{% endblock %}

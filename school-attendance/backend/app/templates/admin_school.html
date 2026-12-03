@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}School details - {{ school_name }}{% endblock %}
+{% block content %}
+<p class="small"><a href="/portal/reports">Report cards</a></p>
+<h1>School details</h1>
+<p>Printed on every report card, fee statement and receipt. Anything left empty stays blank.</p>
+<form class="stack" method="post" action="/portal/admin/school">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="name">School name</label>
+    <input id="name" type="text" name="name" maxlength="120" value="{{ school.name }}">
+  </div>
+  <div class="field">
+    <label for="address">Address</label>
+    <input id="address" type="text" name="address" maxlength="200" value="{{ school.address }}">
+  </div>
+  <div class="field">
+    <label for="tagline">Second line (optional)</label>
+    <input id="tagline" type="text" name="tagline" maxlength="200" value="{{ school.tagline }}">
+    <p class="hint">For example, accreditations or the school motto.</p>
+  </div>
+  <div class="field">
+    <label for="head_name">Head's name</label>
+    <input id="head_name" type="text" name="head_name" maxlength="120" value="{{ school.head_name }}">
+  </div>
+  <div class="field">
+    <label for="head_title">Head's title</label>
+    <input id="head_title" type="text" name="head_title" maxlength="60" value="{{ school.head_title }}">
+    <p class="hint">For example, Head Teacher or Principal. It also names the head's remark.</p>
+  </div>
+  <div class="field">
+    <label for="class_score_max">Class score is out of</label>
+    <input id="class_score_max" class="num-input" type="number" name="class_score_max" min="1" max="99" value="{{ school.class_score_max }}" inputmode="numeric" required aria-describedby="split-hint">
+    <p class="hint" id="split-hint">The exam is out of the rest of 100 (now {{ 100 - school.class_score_max }}). This cannot be changed once scores are entered.</p>
+  </div>
+  <div class="field">
+    <label for="currency">Currency</label>
+    <input id="currency" class="num-input" type="text" name="currency" maxlength="8" value="{{ school.currency }}" aria-describedby="currency-hint">
+    <p class="hint" id="currency-hint">Shown before amounts on fee statements and receipts, for example GHS.</p>
+  </div>
+  <div><button class="btn" type="submit">Save</button></div>
+</form>
+{% endblock %}

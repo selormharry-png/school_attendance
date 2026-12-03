@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}{{ cls.name }} - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<p class="small"><a href="/portal/admin/classes">All classes</a></p>
+<h1>{{ cls.name }}</h1>
+<p>These settings decide what the class's report card shows.</p>
+
+<form class="stack wide" method="post" action="/portal/admin/classes/{{ cls.id }}">
+  {{ csrf_field(csrf) }}
+  <fieldset>
+    <legend>How the class is assessed</legend>
+    <div class="checks">
+      {% for value, label in report_types.items() %}
+      <label class="check"><input type="radio" name="report_type" value="{{ value }}" {% if cls.report_type == value %}checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    </div>
+    <p class="hint">Graded classes get a class score, an exam score, a total and a grade per subject. Descriptive classes get a level per learning area, as is usual in nursery.</p>
+  </fieldset>
+
+  <div class="field">
+    <label for="class_teacher_id">Class teacher</label>
+    <select id="class_teacher_id" name="class_teacher_id" aria-describedby="ct-hint">
+      <option value="">None</option>
+      {% for t in teachers %}<option value="{{ t.id }}" {% if cls.class_teacher_id == t.id %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}
+    </select>
+    <p class="hint" id="ct-hint">Writes the class teacher's remark and is named on the report card. They are added to the class's teachers if needed.</p>
+  </div>
+
+  {% for kind, label in [("graded", "Graded subjects"), ("descriptive", "Descriptive learning areas")] %}
+  <fieldset>
+    <legend>{{ label }}</legend>
+    {% set ns = namespace(any=false) %}
+    <div class="checks">
+      {% for s in subjects if s.kind == kind %}{% set ns.any = true %}
+      <label class="check"><input type="checkbox" name="subject_ids" value="{{ s.id }}" {% if s.id in selected %}checked{% endif %}> {{ s.name }}{% if s.detail %} <span class="muted small">({{ s.detail }})</span>{% endif %}</label>
+      {% endfor %}
+    </div>
+    {% if not ns.any %}<p class="muted small">None yet. <a href="/portal/admin/subjects">Add subjects</a>.</p>{% endif %}
+    <p class="hint">Only used when the class is {{ kind }}.</p>
+  </fieldset>
+  {% endfor %}
+
+  <div><button class="btn" type="submit">Save settings</button></div>
+</form>
+{% endblock %}

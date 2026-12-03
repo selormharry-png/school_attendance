@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}Clock-in devices - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+{% include "_staff_nav.html" %}
+
+{% if devices %}
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col">Device</th><th scope="col">Serial number</th><th scope="col">Last contact</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for d in devices %}
+      <tr>
+        <th scope="row">{{ d.name or "Unnamed" }}</th>
+        <td>{{ d.serial }}</td>
+        <td>{% if d.last_seen_at %}{{ d.last_seen_at|local_date }} {{ d.last_seen_at|local_hhmm }}{% if d.last_ip %}<br><span class="muted small">from {{ d.last_ip }}</span>{% endif %}{% else %}<span class="none">Never</span>{% endif %}</td>
+        <td>{% if d.approved %}<span class="state present">Accepted</span>{% else %}<span class="state late">Waiting for approval</span>{% endif %}</td>
+        <td>
+          {% if d.approved %}
+          <form method="post" action="/portal/admin/staff/devices/{{ d.id }}/stop">
+            {{ csrf_field(csrf) }}
+            <button class="linkbtn danger" type="submit" aria-label="Stop accepting scans from {{ d.serial }}">Stop accepting</button>
+          </form>
+          {% else %}
+          <form method="post" action="/portal/admin/staff/devices">
+            {{ csrf_field(csrf) }}
+            <input type="hidden" name="serial" value="{{ d.serial }}">
+            <input type="hidden" name="name" value="{{ d.name }}">
+            <button class="btn small" type="submit" aria-label="Approve device {{ d.serial }}">Approve</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="muted small">A device that is not approved keeps its scans and sends them again every minute, so nothing is lost while it waits. Approve only serial numbers you recognise: they are on your device, under System info.</p>
+{% else %}
+<p>No device has been added or has called in yet.</p>
+{% endif %}
+
+<h2>Add a device</h2>
+<form class="filters" method="post" action="/portal/admin/staff/devices">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="serial">Serial number</label>
+    <input id="serial" type="text" name="serial" maxlength="40" required>
+  </div>
+  <div class="field">
+    <label for="name">Where it is</label>
+    <input id="name" type="text" name="name" maxlength="80" placeholder="Main gate">
+  </div>
+  <button class="btn" type="submit">Add and accept</button>
+</form>
+
+<h2>Connecting a device</h2>
+<ol class="setup">
+  <li>Buy a device that can send to a server: look for <strong>ADMS</strong>, <strong>push</strong> or <strong>cloud server</strong> in its features (for example ZKTeco SpeedFace, MB or K series).</li>
+  <li>Connect it to the school's internet (Wi-Fi or cable).</li>
+  <li>On the device, open <em>Menu, COMM (or Communication), Cloud Server Setting</em> and enter:
+    <ul>
+      <li>Server address: <strong>{{ server }}</strong></li>
+      <li>Server port: <strong>{{ "443, with HTTPS turned on" if https else "80" }}</strong>{% if https %} (if the device has no HTTPS option, use port 80; the clock-in path is allowed over plain http){% endif %}</li>
+      <li>Enable domain name: <strong>on</strong>; proxy server: <strong>off</strong></li>
+    </ul>
+  </li>
+  <li>Set the device's date, time and time zone to school time (<em>System, Date Time</em>).</li>
+  <li>Add the device above with its serial number, or approve it when it appears here.</li>
+  <li>Enrol each staff member on the device, and give them the same number on the <a href="/portal/admin/staff/people">Staff list</a>.</li>
+</ol>
+<p class="muted small">Fingerprints and faces stay on the device. The portal only receives the staff member's number on the device and the time of each scan.</p>
+{% endblock %}

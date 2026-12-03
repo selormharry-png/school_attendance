@@ -1,0 +1,110 @@
+# Security checks on every pull request to main (and on main itself, and weekly, since
+# new vulnerabilities are found in code that has not changed).
+#
+# To block merging until they pass: Settings > Rules > Rulesets > New branch ruleset,
+# target "main", turn on "Require a pull request before merging" and "Require status
+# checks to pass", and add the checks of this workflow and the "test" check of Deploy.
+#
+#   secrets      gitleaks: passwords, keys, tokens anywhere in the Git history
+#   code         bandit: security bugs in the backend's Python code
+#   dependencies pip-audit: Python packages with known vulnerabilities
+#   iac          checkov: insecure Terraform, Dockerfile and workflow settings
+#   image        grype: known vulnerabilities in the built backend image
+#   scripts      shellcheck: mistakes in the scripts that run on the server
+
+name: Security
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Secrets (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the whole history: a key removed later is still leaked
+      - name: Scan for secrets
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo --redact --verbose --exit-code 1
+
+  code:
+    name: Python code (bandit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install bandit==1.9.4
+      - name: Scan the backend
+        run: bandit -r school-attendance/backend/app -ll
+
+  dependencies:
+    name: Dependencies (pip-audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pip-audit==2.10.1
+      - name: Check for known vulnerabilities
+        run: pip-audit -r school-attendance/backend/requirements.txt --progress-spinner off --desc
+
+  iac:
+    name: Infrastructure (checkov)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install checkov==3.4.14
+      - name: Scan Terraform, Dockerfile and workflows
+        run: checkov -d . --config-file .checkov.yaml
+
+  image:
+    name: Container image (grype)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the backend image
+        run: docker build -t school-backend:scan school-attendance/backend
+      - name: Scan the image
+        uses: anchore/scan-action@v7
+        with:
+          image: school-backend:scan
+          severity-cutoff: high # fail on high and critical
+          only-fixed: true      # ...but only when a fixed version exists to upgrade to
+          output-format: table
+          fail-build: true
+
+  scripts:
+    name: Shell scripts (shellcheck)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check scripts
+        run: shellcheck -S warning school-attendance/deploy/*.sh school-attendance/scripts/*.sh

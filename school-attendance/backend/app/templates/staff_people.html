@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}Staff list - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+{% include "_staff_nav.html" %}
+
+{% if people %}
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col">Name</th><th scope="col">Job</th><th scope="col">Device number</th><th scope="col">Portal login</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for p in people %}
+      <tr>
+        <th scope="row">{{ p.full_name }}{% if not p.active %} <span class="muted small plain">(left)</span>{% endif %}</th>
+        <td>{{ p.job_title }}</td>
+        <td>{{ p.device_pin or "" }}{% if not p.device_pin %}<span class="none">None</span>{% endif %}</td>
+        <td>{{ p.user.email if p.user else "" }}{% if not p.user %}<span class="none">None</span>{% endif %}</td>
+        <td><a href="/portal/admin/staff/people/{{ p.id }}" aria-label="Attendance and details of {{ p.full_name }}">Open</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>Nobody is on the staff list yet.</p>
+{% endif %}
+
+<h2>Add a staff member</h2>
+<form class="stack wide" method="post" action="/portal/admin/staff/people">
+  {{ csrf_field(csrf) }}
+  {% if teachers %}
+  <div class="field">
+    <label for="user_id">A teacher with a portal login</label>
+    <select id="user_id" name="user_id" aria-describedby="teacher-hint">
+      <option value="">No, someone else (type the name below)</option>
+      {% for t in teachers %}<option value="{{ t.id }}">{{ t.full_name }} ({{ t.email }})</option>{% endfor %}
+    </select>
+    <p class="hint" id="teacher-hint">Linking a teacher lets them see their own clock-ins when they sign in.</p>
+  </div>
+  {% endif %}
+  <div class="field">
+    <label for="full_name">Full name</label>
+    <input id="full_name" type="text" name="full_name" maxlength="120" value="{{ form.full_name or '' }}">
+  </div>
+  <div class="field">
+    <label for="job_title">Job (optional)</label>
+    <input id="job_title" type="text" name="job_title" maxlength="80" value="{{ form.job_title or '' }}">
+    <p class="hint">For example, Class teacher, Bursar, Security.</p>
+  </div>
+  <div class="field">
+    <label for="pin">Device number</label>
+    <input id="pin" class="num-input" type="text" inputmode="numeric" name="pin" maxlength="20" value="{{ form.pin or '' }}" aria-describedby="pin-hint">
+    <p class="hint" id="pin-hint">The user ID the person is enrolled under on the clock-in device (shown in the device's user list). Leave empty if they are not enrolled yet.</p>
+  </div>
+  <div><button class="btn" type="submit">Add</button></div>
+</form>
+{% endblock %}

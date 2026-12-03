@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tick %}
+{% block title %}Your children - {{ school_name }}{% endblock %}
+{% block content %}
+<h1>{{ "Your children" if children|length != 1 else "Your child" }}</h1>
+{% if not children %}
+<p>No children are linked to this account yet. Please contact the school office.</p>
+{% else %}
+{% if children|length > 1 %}<p class="muted">Choose a child to see their attendance, report cards and fees.</p>{% endif %}
+<ul class="family">
+  {% for c in children %}
+  <li class="child-card">
+    <h2><a href="/portal/children/{{ c.student.id }}">{{ c.student.full_name }}</a></h2>
+    <p class="muted small">{% if c.student.left_on %}Left the school on {{ c.student.left_on|nice_date }}{% else %}{{ c.student.school_class.name if c.student.school_class else "No class assigned" }}{% endif %}, {{ c.student.admission_no }}</p>
+    <dl class="child-facts">
+      <div>
+        <dt>Today</dt>
+        <dd>
+          {% if c.today.last_out %}<span class="state left">Left school at {{ c.today.last_out|hhmm }}</span>
+          {% elif c.today.first_in %}<span class="state present">{{ tick() }} At school since {{ c.today.first_in|hhmm }}</span>
+          {% else %}<span class="state none">No arrival recorded</span>{% endif %}
+        </dd>
+      </div>
+      <div>
+        <dt>School fees</dt>
+        <dd>
+          {% if not c.fees %}<span class="none">None billed yet</span>
+          {% elif c.fees.balance > 0 %}<a href="/portal/children/{{ c.student.id }}/fees"><strong>{{ money(c.fees.balance, currency) }}</strong> to pay</a> <span class="muted small">{{ c.fees.term.name }}</span>
+          {% else %}<a href="/portal/children/{{ c.student.id }}/fees">Paid in full</a> <span class="muted small">{{ c.fees.term.name }}</span>{% endif %}
+        </dd>
+      </div>
+      <div>
+        <dt>Report card</dt>
+        <dd>
+          {% if c.report %}<a href="/portal/children/{{ c.student.id }}/reports/{{ c.report.term_id }}">{{ c.report.term.name }}, {{ c.report.term.academic_year }}</a>
+          {% else %}<span class="none">None yet</span>{% endif %}
+        </dd>
+      </div>
+    </dl>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+<details class="tip">
+  <summary>Open the portal from your phone's home screen</summary>
+  <p>Add an icon to your home screen, so the portal opens like an app. Nothing is downloaded.</p>
+  <ul>
+    <li><strong>Android (Chrome):</strong> tap the menu &#8942; at the top right, then <em>Add to Home screen</em> or <em>Install app</em>.</li>
+    <li><strong>iPhone (Safari):</strong> tap the Share button, then <em>Add to Home Screen</em>.</li>
+  </ul>
+</details>
+<p><a href="/portal/change-password">Change your password</a></p>
+{% endblock %}

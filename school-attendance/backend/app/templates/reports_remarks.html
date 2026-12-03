@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}Remarks, {{ cls.name }} - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<p class="small"><a href="/portal/reports?term_id={{ term.id }}&amp;class_id={{ cls.id }}">Report cards for {{ cls.name }}</a></p>
+<h1>Remarks</h1>
+<p class="lede">{{ cls.name }}, {{ term.name }} {{ term.academic_year }}</p>
+<p>
+  {% if teacher_ok and head_ok %}Write the class teacher's remark and the head's remark for each student.
+  {% elif teacher_ok %}As the class teacher, write a short remark for each student. The head's remark is added by the office.
+  {% else %}Only the class teacher writes the class teacher's remark.{% endif %}
+</p>
+
+<form method="post" action="/portal/reports/{{ term.id }}/{{ cls.id }}/remarks">
+  {{ csrf_field(csrf) }}
+  {% for r in rows %}
+  {% set sid = r.student.id %}
+  {% set sent = submitted.get(sid, {}) %}
+  {% set locked = r.card and r.card.published_at %}
+  <fieldset class="remark-set{% if problems.get(sid) %} has-problem{% endif %}">
+    <legend>{{ r.student.full_name }}</legend>
+    {% if locked %}<p class="muted small">Published, cannot be changed.</p>{% endif %}
+    {% if problems.get(sid) %}<p class="problem small">{{ problems[sid] }}</p>{% endif %}
+    {% if teacher_ok %}
+    <div class="field">
+      <label for="teacher_remark-{{ sid }}">Class teacher's remark</label>
+      <textarea id="teacher_remark-{{ sid }}" name="teacher_remark-{{ sid }}" rows="3" maxlength="1000" {% if locked %}disabled{% endif %}>{{ sent.teacher_remark if "teacher_remark" in sent else (r.card.teacher_remark if r.card else "") }}</textarea>
+    </div>
+    {% elif r.card and r.card.teacher_remark %}
+    <p><span class="muted">Class teacher:</span> {{ r.card.teacher_remark }}</p>
+    {% endif %}
+    {% if head_ok %}
+    <div class="field">
+      <label for="head_remark-{{ sid }}">Head's remark</label>
+      <textarea id="head_remark-{{ sid }}" name="head_remark-{{ sid }}" rows="2" maxlength="1000" {% if locked %}disabled{% endif %}>{{ sent.head_remark if "head_remark" in sent else (r.card.head_remark if r.card else "") }}</textarea>
+    </div>
+    {% endif %}
+  </fieldset>
+  {% endfor %}
+  <p class="actions"><button class="btn" type="submit">Save remarks</button> <a href="/portal/reports?term_id={{ term.id }}&amp;class_id={{ cls.id }}">Cancel</a></p>
+</form>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Who owes - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<h1>School fees</h1>
+<nav class="range" aria-label="Fees">
+  <a href="/portal/admin/fees{% if term %}?term_id={{ term.id }}{% endif %}">Fees by class</a>
+  <a href="/portal/admin/fees/arrears" aria-current="true">Who owes</a>
+  <a href="/portal/admin/fees/payments">Payments received</a>
+</nav>
+
+{% if not term %}
+<p>Fees are set per term. <a href="/portal/admin/terms">Add a term</a> first.</p>
+{% else %}
+<form class="filters" method="get" action="/portal/admin/fees/arrears">
+  <div class="field">
+    <label for="term_id">Term</label>
+    <select id="term_id" name="term_id">
+      {% for t in terms %}<option value="{{ t.id }}" {% if t.id == term.id %}selected{% endif %}>{{ t.name }}, {{ t.academic_year }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn quiet" type="submit">Show</button>
+</form>
+
+{% if not groups %}
+<p>Nobody billed for {{ term.name }}, {{ term.academic_year }} owes anything.</p>
+{% else %}
+<p><strong>{{ money(grand_total, currency) }}</strong> owed for {{ term.name }}, {{ term.academic_year }}.
+  <a href="/portal/admin/fees/arrears/{{ term.id }}.pdf" download>Download the list (PDF)</a></p>
+{% for g in groups %}
+<h2>{{ g.school_class.name }} <span class="muted small plain">{{ g.rows|length }} owing, {{ money(g.total, currency) }}</span></h2>
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col">Student</th><th scope="col">Parent</th><th scope="col" class="num">Fees</th><th scope="col" class="num">Paid</th><th scope="col" class="num">Owed</th></tr></thead>
+    <tbody>
+      {% for st in g.rows %}
+      <tr>
+        <th scope="row"><a href="/portal/admin/fees/students/{{ st.student.id }}?term_id={{ term.id }}">{{ st.student.full_name }}</a><br><span class="muted small plain">{{ st.student.admission_no }}</span></th>
+        <td>{{ st.student.parent.full_name }}<br><span class="muted small">{{ st.student.parent.email }}</span></td>
+        <td class="num">{{ money(st.charges) }}</td>
+        <td class="num">{{ money(st.paid) }}</td>
+        <td class="num"><strong>{{ money(st.balance) }}</strong></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endfor %}
+{% endif %}
+{% endif %}
+{% endblock %}

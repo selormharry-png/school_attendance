@@ -1,0 +1,62 @@
+# Checks that run on your computer before each commit. Set up once per clone:
+#   pip install pre-commit
+#   pre-commit install
+# Run on every file (e.g. after changing this file):  pre-commit run --all-files
+# Update hook versions:                               pre-commit autoupdate
+# The same checks run again on GitHub (.github/workflows/security.yml), so skipping
+# them locally (git commit --no-verify) only delays the failure.
+
+exclude: (^|/)(node_modules|\.venv|\.terraform|\.expo|dist)/
+
+repos:
+  # General hygiene, plus private keys and files too big for Git.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-json
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+        files: \.(sh|tf|tftpl|yml|yaml)$|Caddyfile
+
+  # Passwords, API keys and tokens in the code (.env files are already in .gitignore).
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # Security bugs in the backend's Python code (medium and high severity).
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.9.4
+    hooks:
+      - id: bandit
+        args: ["-ll", "-q"]
+        files: ^school-attendance/backend/app/
+
+  # Mistakes in the shell scripts that run on the server.
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck
+        args: ["-S", "warning"]
+
+  # Terraform formatting (needs terraform on PATH).
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.109.5
+    hooks:
+      - id: terraform_fmt
+
+  # Insecure settings in Terraform, the Dockerfile and GitHub workflows (.checkov.yaml).
+  - repo: https://github.com/bridgecrewio/checkov
+    rev: 3.4.14
+    hooks:
+      - id: checkov
+        args: ["--config-file", ".checkov.yaml"]
+        files: \.(tf|tftpl)$|Dockerfile|^\.github/workflows/|^\.checkov\.yaml$
+        pass_filenames: false

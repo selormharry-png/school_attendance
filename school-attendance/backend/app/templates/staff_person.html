@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, tick %}
+{% block title %}{{ member.full_name }} - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<p class="small"><a href="/portal/admin/staff/people">Staff list</a></p>
+<h1>{{ member.full_name }}</h1>
+<dl class="facts">
+  {% if member.job_title %}<dt>Job</dt><dd>{{ member.job_title }}</dd>{% endif %}
+  <dt>Device number</dt><dd>{{ member.device_pin or "None yet" }}</dd>
+  <dt>Portal login</dt><dd>{{ member.user.email if member.user else "None" }}</dd>
+</dl>
+
+<h2>Last 30 days</h2>
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col">Date</th><th scope="col" class="num">Arrived</th><th scope="col" class="num">Left</th><th scope="col">Scans and entries</th></tr></thead>
+    <tbody>
+      {% for d in days if d.entries or d.school_day %}
+      <tr>
+        <th scope="row">{{ d.day|nice_date }}{% if not d.school_day %}<br><span class="muted small plain">Not a school day</span>{% endif %}</th>
+        <td class="num">{% if d.arrived %}{{ d.arrived|hhmm }}{% if d.late_minutes %}<br><span class="state late">{{ d.late_minutes }} min late</span>{% endif %}{% else %}<span class="none">{{ "Absent" if d.absent else "-" }}</span>{% endif %}</td>
+        <td class="num">{{ d.left|hhmm }}</td>
+        <td>
+          {% for e in d.entries %}
+          {% if e.source == "manual" %}
+          <form method="post" action="/portal/admin/staff/clocks/{{ e.id }}/delete">
+            {{ csrf_field(csrf) }}
+            {{ e.occurred_at|local_hhmm }} {{ "arrival" if e.kind == "in" else "departure" }}, by hand ({{ staff_names.get(e.entered_by, "office") }}): {{ e.note }}
+            <button class="linkbtn danger" type="submit" aria-label="Remove the entry at {{ e.occurred_at|local_hhmm }}">Remove</button>
+          </form>
+          {% else %}
+          {{ e.occurred_at|local_hhmm }} {{ verify.get(e.verify, "scan") }}{% if e.device %} at {{ e.device.name or e.device.serial }}{% endif %}<br>
+          {% endif %}
+          {% endfor %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>Add a clock-in or clock-out by hand</h2>
+<p>Only when the device missed it, for example when it was off or the person was on a school trip. It is marked "by hand" everywhere, with your name.</p>
+<form class="filters" method="post" action="/portal/admin/staff/people/{{ member.id }}/clocks">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="day">Date</label>
+    <input id="day" type="date" name="day" value="{{ form.day or today.isoformat() }}" max="{{ today.isoformat() }}" required>
+  </div>
+  <div class="field">
+    <label for="at">Time</label>
+    <input id="at" class="num-input" type="text" inputmode="numeric" name="at" maxlength="5" value="{{ form.at or '' }}" placeholder="07:30" required>
+  </div>
+  <div class="field">
+    <label for="kind">Which</label>
+    <select id="kind" name="kind">
+      <option value="in" {% if form.kind != "out" %}selected{% endif %}>Arrival</option>
+      <option value="out" {% if form.kind == "out" %}selected{% endif %}>Departure</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="note">Why</label>
+    <input id="note" type="text" name="note" maxlength="200" value="{{ form.note or '' }}" required>
+  </div>
+  <button class="btn quiet" type="submit">Add</button>
+</form>
+
+<h2>Details</h2>
+<form class="stack" method="post" action="/portal/admin/staff/people/{{ member.id }}">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="full_name">Full name</label>
+    <input id="full_name" type="text" name="full_name" maxlength="120" value="{{ member.full_name }}" required>
+  </div>
+  <div class="field">
+    <label for="job_title">Job</label>
+    <input id="job_title" type="text" name="job_title" maxlength="80" value="{{ member.job_title }}">
+  </div>
+  <div class="field">
+    <label for="pin">Device number</label>
+    <input id="pin" class="num-input" type="text" inputmode="numeric" name="pin" maxlength="20" value="{{ member.device_pin or '' }}">
+  </div>
+  <div class="field">
+    <label for="user_id">Teacher login</label>
+    <select id="user_id" name="user_id">
+      <option value="">None</option>
+      {% if member.user %}<option value="{{ member.user.id }}" selected>{{ member.user.full_name }} ({{ member.user.email }})</option>{% endif %}
+      {% for t in teachers if not member.user or t.id != member.user.id %}<option value="{{ t.id }}">{{ t.full_name }} ({{ t.email }})</option>{% endfor %}
+    </select>
+  </div>
+  <label class="check"><input type="checkbox" name="active" value="1" {% if member.active %}checked{% endif %}> Still works at the school (untick when they leave; their record is kept)</label>
+  <div><button class="btn quiet" type="submit">Save details</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,911 @@
+/* School attendance portal.
+   The look comes from the paper class register: ruled lines and ink ticks.
+   No JavaScript is used anywhere, so everything here is plain HTML and CSS. */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("/static/fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("/static/fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Young Serif";
+  src: url("/static/fonts/young-serif-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --paper: #f7f9fc;
+  --sheet: #ffffff;
+  --ink: #17233a;
+  --ink-soft: #4a5870;
+  --rule: #c9d6e8;
+  --rule-strong: #8fa3c2;
+  --tick: #17794a;
+  --tick-wash: #e8f4ed;
+  --amber: #a85d00;
+  --amber-wash: #fbf1e1;
+  --stamp: #a5271e;
+  --stamp-wash: #fbebe9;
+  --link: #1d3fa6;
+  --line: 1.75rem; /* the register's ruled-line rhythm */
+  --serif: "Young Serif", Georgia, "Times New Roman", serif;
+  --sans: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  line-height: var(--line);
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 0.18em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  background: var(--ink);
+  color: #fff;
+  padding: 0.5rem 1rem;
+  z-index: 10;
+}
+.skip:focus {
+  top: 0.5rem;
+}
+
+/* ------------------------------------------------------------------ layout */
+
+.wrap {
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding-inline: 1rem; /* sides only, so main's own top and bottom padding is not overridden */
+}
+.wrap.wide {
+  max-width: 66rem;
+}
+
+.top {
+  background: var(--sheet);
+  border-bottom: 2px solid var(--ink);
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+.top .wrap.wide,
+.top .wrap.bar {
+  max-width: 66rem;
+}
+.brand {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  line-height: 2.25rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.nav {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  max-width: 66rem;
+  padding-bottom: 0;
+}
+.nav a {
+  flex: none;
+  padding: 0.5rem 0.75rem;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+.nav a:hover {
+  border-bottom-color: var(--rule-strong);
+}
+.nav a[aria-current="page"] {
+  border-bottom-color: var(--ink);
+  font-weight: 700;
+}
+
+main {
+  padding-top: calc(var(--line) * 1.5);
+  padding-bottom: calc(var(--line) * 3);
+}
+
+/* -------------------------------------------------------------------- type */
+
+h1,
+h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  margin: 0;
+  color: var(--ink);
+}
+h1 {
+  font-size: 2rem;
+  line-height: 2.5rem;
+  margin-bottom: var(--line);
+}
+h2 {
+  font-size: 1.3rem;
+  line-height: 2rem;
+  margin: calc(var(--line) * 1.75) 0 0.5rem;
+}
+p {
+  margin: 0 0 var(--line);
+  max-width: 38rem;
+}
+.lede {
+  color: var(--ink-soft);
+}
+.muted {
+  color: var(--ink-soft);
+}
+.after,
+.hint.after {
+  margin-top: var(--line); /* .hint.after outranks .hint, which sets margin: 0 */
+}
+.plain {
+  font-weight: 400;
+}
+.small {
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+}
+
+/* ------------------------------------------------------------- messages */
+
+.notice,
+.error {
+  margin: 0 0 var(--line);
+  padding: 0.5rem 1rem;
+  border-left: 4px solid var(--tick);
+  background: var(--tick-wash);
+  max-width: none;
+}
+.error {
+  border-left-color: var(--stamp);
+  background: var(--stamp-wash);
+}
+
+/* ---------------------------------------------------------------- forms */
+
+form {
+  margin: 0;
+}
+.stack {
+  display: grid;
+  gap: 1rem;
+  max-width: 24rem;
+}
+.stack.wide {
+  max-width: 40rem;
+}
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+label,
+legend {
+  font-weight: 700;
+}
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.hint {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+  margin: 0;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="search"],
+input[type="date"],
+input[type="number"],
+textarea,
+select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 3px;
+}
+
+.checks {
+  display: grid;
+  gap: 0.25rem;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  font-weight: 400;
+}
+.check input {
+  width: 1.375rem;
+  height: 1.375rem;
+  accent-color: var(--ink);
+}
+
+.btn,
+.linkbtn {
+  font: inherit;
+  cursor: pointer;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  text-decoration: none;
+}
+.btn:hover {
+  background: #263753;
+}
+.btn.quiet {
+  background: transparent;
+  color: var(--ink);
+}
+.btn.quiet:hover {
+  background: #e9eef6;
+}
+.btn.danger {
+  background: var(--stamp);
+  border-color: var(--stamp);
+}
+.btn.danger:hover {
+  background: #8a1f18;
+}
+.btn.small {
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  font-size: 0.9375rem;
+}
+.linkbtn {
+  background: none;
+  border: 0;
+  padding: 0.5rem 0;
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.linkbtn.danger {
+  color: var(--stamp);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  align-items: center;
+}
+.actions form {
+  display: inline;
+}
+
+/* ----------------------------------------------------------- ruled rows */
+
+.rows {
+  list-style: none;
+  margin: 0 0 var(--line);
+  padding: 0;
+  border-top: 2px solid var(--ink);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.row .name {
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  line-height: 2rem;
+  color: var(--ink);
+}
+.row p {
+  margin: 0;
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+.state.present {
+  color: var(--tick);
+}
+.state.left {
+  color: var(--ink);
+}
+.state.late {
+  color: var(--amber);
+  font-weight: 700;
+}
+.state.absent {
+  color: var(--stamp);
+  font-weight: 700;
+}
+.state.none {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+.tick {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+
+/* ---------------------------------------------------------------- tables */
+
+.table-scroll {
+  overflow-x: auto;
+  margin: 0 0 var(--line);
+}
+table.ruled {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 2px solid var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.ruled caption {
+  text-align: left;
+  padding: 0 0 0.5rem;
+  color: var(--ink-soft);
+}
+.ruled th,
+.ruled td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 1rem 0.5rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.ruled th {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ruled td.num,
+.ruled th.num {
+  text-align: right;
+}
+.ruled td form {
+  display: inline;
+}
+.ruled .none {
+  color: var(--ink-soft);
+}
+
+/* --------------------------------------------------------- register grid */
+
+.register {
+  border-collapse: collapse;
+  margin: 0 0 0.5rem;
+  width: 100%;
+  max-width: 28rem;
+  table-layout: fixed;
+}
+.register th {
+  font-weight: 400;
+  color: var(--ink-soft);
+  text-align: center;
+  padding: 0 0 0.25rem;
+  font-size: 0.9375rem;
+}
+.register th.week {
+  text-align: left;
+  width: 4.5rem;
+  white-space: nowrap;
+}
+.register td {
+  height: 2.75rem;
+  padding: 0;
+  text-align: center;
+  vertical-align: middle;
+  border: 1px solid var(--rule-strong);
+  background: var(--sheet);
+}
+.register td.present {
+  background: var(--tick-wash);
+  color: var(--tick);
+}
+.register td.partial {
+  background: var(--amber-wash);
+  color: var(--amber);
+  font-weight: 700;
+}
+.register td.absent {
+  background: var(--stamp-wash);
+  color: var(--stamp);
+  font-weight: 700;
+}
+.register td.holiday {
+  background: var(--paper);
+  color: var(--ink-soft);
+}
+.register td.future {
+  background: repeating-linear-gradient(135deg, var(--paper), var(--paper) 4px, #eaeff7 4px, #eaeff7 5px);
+  border-color: var(--rule);
+}
+.register td.today {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.register th.week {
+  border: 0;
+}
+.register .tick {
+  display: block;
+  margin: 0 auto;
+}
+
+.range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0 0 1rem;
+}
+.range a {
+  padding: 0.25rem 0.875rem;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 3px;
+  color: var(--ink);
+  text-decoration: none;
+  min-height: 2.25rem;
+  display: inline-flex;
+  align-items: center;
+}
+.range a[aria-current="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ----------------------------------------------------------- admin bits */
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2.5rem;
+  margin: 0 0 var(--line);
+}
+.counts div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.counts dt {
+  order: 2;
+  color: var(--ink-soft);
+}
+.counts dd {
+  order: 1;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 2.25rem;
+  line-height: 2.75rem;
+}
+
+.steps {
+  list-style: none;
+  margin: 0 0 var(--line);
+  padding: 0;
+  border-top: 2px solid var(--ink);
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.steps .box {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  color: var(--tick);
+}
+.steps li.done .box {
+  background: var(--tick-wash);
+  border-color: var(--tick);
+}
+.steps li.done a {
+  color: var(--ink-soft);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+  margin: 0 0 var(--line);
+}
+.filters .field {
+  min-width: 11rem;
+}
+
+.secret {
+  display: inline-block;
+  margin: 0 0 var(--line);
+  padding: 0.5rem 1.25rem;
+  border: 2px dashed var(--ink);
+  background: var(--sheet);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 2.5rem;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+dl.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0 1.5rem;
+  margin: 0 0 var(--line);
+}
+dl.facts dt {
+  color: var(--ink-soft);
+}
+dl.facts dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------ report cards */
+
+textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+button[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Score entry: one row per student, inputs sized to what they hold. */
+table.entry td {
+  vertical-align: top;
+}
+table.entry input {
+  min-width: 8rem;
+}
+table.entry .num-input,
+.num-input {
+  width: 6rem;
+  min-width: 0;
+}
+.money-input,
+table.entry .money-input {
+  width: 9rem;
+  min-width: 0;
+  text-align: right;
+}
+table.entry tfoot th,
+table.entry tfoot td {
+  padding-top: 0.5rem;
+}
+.fee-term {
+  margin-bottom: calc(var(--line) * 1.5);
+}
+table.entry .grade-input {
+  width: 6rem;
+  min-width: 0;
+}
+table.entry tr.has-problem th,
+table.entry tr.has-problem td {
+  background: var(--stamp-wash);
+}
+.problem {
+  color: var(--stamp);
+  font-weight: 700;
+}
+
+.subject-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--line);
+}
+.subject-list a {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 3px;
+  background: var(--sheet);
+  text-decoration: none;
+}
+.subject-list a:hover {
+  border-color: var(--link);
+}
+
+.remark-set {
+  margin-bottom: var(--line);
+  padding: 0.75rem 1rem;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+}
+.remark-set.has-problem {
+  border-color: var(--stamp);
+  background: var(--stamp-wash);
+}
+
+/* ------------------------------------------------------------ activity */
+
+.inline-select {
+  width: auto;
+  min-height: 2rem;
+  padding: 0.15rem 0.4rem;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.activity .details {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.activity .action-removed {
+  color: var(--stamp);
+}
+
+/* ---------------------------------------------------------------- help */
+
+.chat {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--line);
+  display: grid;
+  gap: 0.75rem;
+}
+.turn {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--rule);
+  background: var(--sheet);
+  max-width: 40rem;
+}
+.turn.user {
+  justify-self: end;
+  background: var(--tick-wash);
+  border-color: transparent;
+}
+.turn .who-said {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.turn .said p {
+  margin: 0.25rem 0;
+}
+.turn .said ol,
+.turn .said ul {
+  margin: 0.25rem 0;
+  padding-left: 1.3rem;
+}
+.ask {
+  margin-bottom: var(--line);
+}
+.suggestions {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--line);
+  display: grid;
+  gap: 0.35rem;
+}
+.suggestions .linkbtn {
+  text-align: left;
+}
+.guide {
+  margin-top: var(--line);
+  padding: 0.5rem 1rem;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+}
+.guide summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--link);
+}
+.who a[aria-current="page"] {
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------ families */
+
+.family {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--line);
+  display: grid;
+  gap: 1rem;
+}
+.child-card {
+  padding: 0.75rem 1rem;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--link);
+}
+.child-card h2 {
+  margin: 0;
+}
+.child-card h2 a {
+  text-decoration: none;
+}
+.child-card > p {
+  margin: 0 0 0.5rem;
+}
+.child-facts {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+.child-facts div {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0.5rem;
+}
+.child-facts dt {
+  color: var(--ink-soft);
+}
+.child-facts dd {
+  margin: 0;
+}
+
+.tip {
+  margin: 0 0 var(--line);
+  padding: 0.5rem 1rem;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+}
+.tip summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--link);
+}
+.tip ul {
+  padding-left: 1.25rem;
+}
+
+/* The parent's choice of child, on every child page. */
+.children-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+.children-nav a {
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem 0.75rem;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 3px;
+  background: var(--sheet);
+  text-decoration: none;
+  line-height: 1.3;
+}
+.children-nav a[aria-current="page"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.children-nav .who-name {
+  font-weight: 700;
+}
+.children-nav .who-class {
+  font-size: 0.875rem;
+}
+
+/* ---------------------------------------------------------------- narrow */
+
+@media (max-width: 30rem) {
+  h1 {
+    font-size: 1.75rem;
+    line-height: 2.25rem;
+  }
+  .who span {
+    display: none;
+  }
+  .register th.week {
+    width: 3.5rem;
+  }
+}
+
+/* ----------------------------------------------------------------- print */
+
+@media print {
+  body {
+    background: #fff;
+    font-size: 11pt;
+  }
+  .top,
+  .skip,
+  .range,
+  .actions,
+  .btn,
+  .linkbtn {
+    display: none !important;
+  }
+  .wrap {
+    max-width: none;
+  }
+  .register td.future {
+    background: none;
+  }
+}

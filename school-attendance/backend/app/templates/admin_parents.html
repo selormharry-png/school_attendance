@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}Parents - {{ school_name }}{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<h1>Parents</h1>
+<p>Each parent has one login for all their children, in any class. When they sign in they choose a child by name and class.</p>
+
+<form class="filters" method="get" action="/portal/admin/parents" role="search">
+  <div class="field">
+    <label for="q">Find a parent</label>
+    <input id="q" type="search" name="q" value="{{ q }}" maxlength="80" aria-describedby="q-hint">
+  </div>
+  <button class="btn quiet" type="submit">Search</button>
+</form>
+<p class="hint" id="q-hint">By the parent's name or email, or a child's name or admission number.</p>
+
+{% if parents %}
+<p class="muted small">{{ parents|length }} {{ "parent" if parents|length == 1 else "parents" }}{% if families %}, {{ families }} with more than one child{% endif %}.</p>
+<div class="table-scroll">
+  <table class="ruled">
+    <thead><tr><th scope="col">Parent</th><th scope="col">Children</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for p in parents %}
+      <tr>
+        <th scope="row">{{ p.full_name }}<br><span class="muted small plain">{{ p.email }}</span></th>
+        <td>
+          {% for c in p.children|sort(attribute="full_name") %}
+          {{ c.full_name }} <span class="muted small">{{ c.school_class.name if c.school_class else ("left " ~ c.left_on.strftime("%d %b %Y") if c.left_on else "no class") }}, {{ c.admission_no }}</span><br>
+          {% endfor %}
+        </td>
+        <td>
+          <div class="actions">
+            <a href="/portal/admin/students?parent_id={{ p.id }}#full_name" aria-label="Register another child for {{ p.full_name }}">Add a child</a>
+            <form method="post" action="/portal/admin/users/{{ p.id }}/reset-password">
+              {{ csrf_field(csrf) }}
+              <button class="linkbtn" type="submit" aria-label="Reset the password of {{ p.full_name }}">Reset password</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% elif q %}
+<p>No parent matches "{{ q }}".</p>
+{% else %}
+<p>There are no parents yet. A parent's login is made when their first child is <a href="/portal/admin/students">registered</a>.</p>
+{% endif %}
+
+<p class="muted small">If a child was registered under a second email by mistake, open Students, choose "Change parent" for that child, and pick the right parent. A login left with no children is removed.</p>
+{% endblock %}

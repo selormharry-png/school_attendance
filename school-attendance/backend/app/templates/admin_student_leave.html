@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}{{ student.full_name }} leaves - {{ school_name }}{% endblock %}
+{% block content %}
+<p class="small"><a href="/portal/admin/students">All students</a></p>
+<h1>{{ student.full_name }} leaves the school</h1>
+<dl class="facts">
+  <dt>Admission number</dt><dd>{{ student.admission_no }}</dd>
+  <dt>Class</dt><dd>{{ student.school_class.name if student.school_class else "None" }}</dd>
+  <dt>Parent</dt><dd>{{ student.parent.full_name }}, {{ student.parent.email }}</dd>
+</dl>
+
+<p>From the leaving date, {{ student.full_name }} is in no class: not on the teachers' lists, not billed for new terms. The parent still sees the records, and any unpaid fees stay on the list of who owes.</p>
+<p>The records are then kept, and deleted when each period is over:</p>
+<ul>
+  <li>attendance: {{ profile.keep_attendance_years }} {{ "year" if profile.keep_attendance_years == 1 else "years" }} after leaving</li>
+  <li>results and report cards: {{ profile.keep_results_years }} {{ "year" if profile.keep_results_years == 1 else "years" }}</li>
+  <li>fees, payments and receipts: {{ profile.keep_fees_years }} {{ "year" if profile.keep_fees_years == 1 else "years" }}, then the student is deleted completely</li>
+</ul>
+<p class="muted small">The periods are set on the <a href="/portal/admin/retention">Data retention</a> page. If the student comes back before then, re-admit them there and nothing is lost. <a href="/portal/admin/students/{{ student.id }}/record.pdf" download>Download the full record (PDF)</a> to give to the parent or the new school.</p>
+
+<form class="stack" method="post" action="/portal/admin/students/{{ student.id }}/leave">
+  {{ csrf_field(csrf) }}
+  <div class="field">
+    <label for="left_on">Last day at the school</label>
+    <input id="left_on" type="date" name="left_on" value="{{ form.left_on or today.isoformat() }}" required>
+  </div>
+  <fieldset>
+    <legend>Why</legend>
+    <div class="checks">
+      {% for r in reasons %}
+      <label class="check"><input type="radio" name="reason" value="{{ r }}" {% if (form.reason or reasons[0]) == r %}checked{% endif %}> {{ r }}</label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <div class="actions"><button class="btn" type="submit">Mark as left</button> <a href="/portal/admin/students">Cancel</a></div>
+</form>
+{% endblock %}
