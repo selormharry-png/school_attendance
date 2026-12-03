@@ -64,7 +64,9 @@ resource "aws_instance" "server" {
   lifecycle {
     # A new Ubuntu image or edited start-up script must not replace the server (and
     # its database). To rebuild on purpose: terraform apply -replace=aws_instance.server
-    ignore_changes = [ami, user_data]
+    # ebs_optimized: t3 is EBS-optimized by default but AWS reports false for it, and
+    # changing it forces a replacement, so drift on it is ignored too.
+    ignore_changes = [ami, user_data, ebs_optimized]
   }
 
   tags = {
