@@ -16,4 +16,15 @@
   <div><button class="btn" type="submit">Sign in</button></div>
 </form>
 <p class="hint after">Forgotten your password? Ask the school office to reset it.</p>
+
+<section class="tour" aria-labelledby="tour-title">
+  <h2 id="tour-title">How the portal works</h2>
+  <p class="hint">A 30-second tour of the main pages.</p>
+  {# preload="none": nothing downloads until someone presses play, to save mobile data. #}
+  <video controls muted playsinline preload="none" width="1280" height="720"
+         poster="/static/video/portal-tour-poster.jpg">
+    <source src="/static/video/portal-tour.mp4" type="video/mp4">
+    <a href="/static/video/portal-tour.mp4">Watch the portal tour</a>
+  </video>
+</section>
 {% endblock %}

@@ -24,9 +24,10 @@ log = logging.getLogger(__name__)
 mimetypes.add_type("font/woff2", ".woff2")
 
 # The portal uses no JavaScript, so scripts can be switched off completely.
-# manifest-src lets phones read the home-screen icon and name.
+# manifest-src lets phones read the home-screen icon and name; media-src lets the
+# sign-in page play the portal tour video.
 PORTAL_CSP = (
-    "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; "
+    "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; "
     "manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 )
 

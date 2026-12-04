@@ -45,6 +45,17 @@ def test_sign_in_page_and_security_headers(client):
     assert r.headers["cache-control"] == "no-store"
 
 
+def test_sign_in_page_has_the_portal_tour_video(client):
+    r = client.get("/portal/login")
+    assert "media-src 'self'" in r.headers["content-security-policy"]  # else browsers block it
+    assert '<video' in r.text and 'preload="none"' in r.text  # no download until played
+    for url in ("/static/video/portal-tour.mp4", "/static/video/portal-tour-poster.jpg"):
+        assert client.get(url).status_code == 200, url
+    # Phones (Safari especially) fetch video in pieces and need range requests to work.
+    part = client.get("/static/video/portal-tour.mp4", headers={"Range": "bytes=0-1023"})
+    assert part.status_code == 206 and len(part.content) == 1024
+
+
 def test_stylesheet_and_fonts_are_served(client):
     css = client.get("/static/style.css")
     assert css.status_code == 200 and "text/css" in css.headers["content-type"]

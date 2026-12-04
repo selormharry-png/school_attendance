@@ -72,6 +72,28 @@ body::after {
   z-index: 5;
 }
 
+/* The portal tour video on the sign-in page, kept above the seal layer so it plays clearly. */
+.tour {
+  position: relative;
+  z-index: 6;
+  margin-top: calc(var(--line) * 3);
+  padding-top: calc(var(--line) * 0.5);
+  border-top: 1px solid var(--rule);
+}
+.tour h2 {
+  margin-top: 0;
+}
+.tour video {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: #0a3f5c;
+  box-shadow: 0 6px 20px rgba(23, 35, 58, 0.12);
+}
+
 a {
   color: var(--link);
   text-underline-offset: 0.18em;
