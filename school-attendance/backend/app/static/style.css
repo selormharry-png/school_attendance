@@ -59,6 +59,19 @@ body {
   line-height: var(--line);
 }
 
+/* The school seal, large in the middle of every page. It is a layer above the page
+   (so white cards do not hide it) that ignores clicks, and is see-through enough to
+   keep text readable. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: url("/static/brand/seal.png") center / min(80vmin, 44rem) no-repeat;
+  opacity: 0.16;
+  pointer-events: none;
+  z-index: 5;
+}
+
 a {
   color: var(--link);
   text-underline-offset: 0.18em;
@@ -894,6 +907,7 @@ table.entry tr.has-problem td {
     background: #fff;
     font-size: 11pt;
   }
+  body::after,
   .top,
   .skip,
   .range,

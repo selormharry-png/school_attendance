@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Image, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AttentionScreen } from './src/screens/AttentionScreen';
 import { ClassesScreen } from './src/screens/ClassesScreen';
@@ -41,9 +41,19 @@ function Shell() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper, paddingTop: insets.top, paddingBottom: insets.bottom }}>
       {body}
+      {/* The school seal, large in the middle of every screen. It sits above the screen
+          (so lists and cards do not hide it), ignores touches, and is see-through. */}
+      <View style={[StyleSheet.absoluteFill, styles.sealLayer]}>
+        <Image source={require('./assets/brand/seal.png')} style={styles.seal} resizeMode="contain" />
+      </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  sealLayer: { alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' },
+  seal: { width: '85%', maxWidth: 520, aspectRatio: 1, opacity: 0.16 },
+});
 
 export default function App() {
   return (
