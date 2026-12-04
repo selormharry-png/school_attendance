@@ -48,7 +48,10 @@ def test_sign_in_page_and_security_headers(client):
 def test_sign_in_page_has_the_portal_tour_video(client):
     r = client.get("/portal/login")
     assert "media-src 'self'" in r.headers["content-security-policy"]  # else browsers block it
-    assert '<video' in r.text and 'preload="none"' in r.text  # no download until played
+    # Plays by itself on a loop; browsers only autoplay muted video, and iPhones need playsinline.
+    video_tag = re.search(r"<video[^>]*>", r.text).group(0)
+    for attr in ("autoplay", "loop", "muted", "playsinline"):
+        assert attr in video_tag, attr
     for url in ("/static/video/portal-tour.mp4", "/static/video/portal-tour-poster.jpg"):
         assert client.get(url).status_code == 200, url
     # Phones (Safari especially) fetch video in pieces and need range requests to work.

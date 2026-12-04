@@ -20,8 +20,9 @@
 <section class="tour" aria-labelledby="tour-title">
   <h2 id="tour-title">How the portal works</h2>
   <p class="hint">A 30-second tour of the main pages.</p>
-  {# preload="none": nothing downloads until someone presses play, to save mobile data. #}
-  <video controls muted playsinline preload="none" width="1280" height="720"
+  {# Plays by itself on a loop. Browsers only allow that for muted video; playsinline keeps
+     it on the page on iPhones instead of going full screen. #}
+  <video autoplay loop muted playsinline controls width="1280" height="720"
          poster="/static/video/portal-tour-poster.jpg">
     <source src="/static/video/portal-tour.mp4" type="video/mp4">
     <a href="/static/video/portal-tour.mp4">Watch the portal tour</a>
