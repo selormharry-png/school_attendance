@@ -74,3 +74,9 @@ variable "github_repo" {
   type        = string
   default     = null
 }
+
+variable "github_sub_prefix" {
+  description = "For repositories using GitHub's immutable OIDC subject: the sub_claim_prefix from `gh api repos/OWNER/REPO/actions/oidc/customization/sub`, e.g. repo:owner@123/name@456. Null if the repository uses the plain owner/name form."
+  type        = string
+  default     = null
+}

@@ -8,6 +8,11 @@ root_volume_size = 30
 # It must match your repository, or the GitHub deploy cannot sign in to AWS.
 github_repo = "your-github-user/your-repo"
 
+# Only if the repository sends GitHub's "immutable" OIDC subject. Check with:
+#   gh api repos/OWNER/REPO/actions/oidc/customization/sub
+# and copy its sub_claim_prefix here if use_immutable_subject is true.
+# github_sub_prefix = "repo:your-github-user@123456/your-repo@7890123"
+
 # Email for "server failed a health check" alerts. AWS sends a confirmation email that you must click.
 alarm_email = "you@example.com"
 

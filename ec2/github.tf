@@ -28,7 +28,12 @@ resource "aws_iam_role" "github_deploy" {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           # Only jobs of this repository running in its "production" environment.
-          "token.actions.githubusercontent.com:sub" = "repo:${var.github_repo}:environment:production"
+          # Newer repositories send the "immutable" form with account and repo ids
+          # (var.github_sub_prefix); both forms are accepted.
+          "token.actions.githubusercontent.com:sub" = compact([
+            "repo:${var.github_repo}:environment:production",
+            var.github_sub_prefix == null ? null : "${var.github_sub_prefix}:environment:production",
+          ])
         }
       }
     }]
