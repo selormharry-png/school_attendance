@@ -59,18 +59,6 @@ body {
   line-height: var(--line);
 }
 
-/* The school emblem as a large, faint watermark in the middle of every page. It is a
-   layer above the page (so white cards do not hide it) that ignores clicks. */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  background: url("/static/brand/emblem.svg") center / min(88vmin, 48rem) no-repeat;
-  opacity: 0.09;
-  pointer-events: none;
-  z-index: 5;
-}
-
 a {
   color: var(--link);
   text-underline-offset: 0.18em;
@@ -906,7 +894,6 @@ table.entry tr.has-problem td {
     background: #fff;
     font-size: 11pt;
   }
-  body::after,
   .top,
   .skip,
   .range,
