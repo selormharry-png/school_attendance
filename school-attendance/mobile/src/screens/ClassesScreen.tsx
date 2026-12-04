@@ -72,7 +72,7 @@ export function ClassesScreen({
             <Text style={[type.small, styles.footer]}>
               Class lists last updated at {clock(app.classesFetchedAt)}. Pull down to update.
             </Text>
-          ) : null
+          ) : undefined
         }
         renderItem={({ item }) => (
           <Pressable
